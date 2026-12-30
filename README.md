@@ -79,9 +79,17 @@ Any script or agent can drop a small file, and it shows up on the page.
 { "project": "orbit-shop", "title": "Orbit Shop 3.0", "pct": 56 }
 ```
 
-A line like this one in your `CLAUDE.md` is enough for your agents to use it:
+Lines like these in your `CLAUDE.md` are enough for your agents to use it:
 
-> When you need a yes or a no from me and can go on with something else, write a card in `~/.hive-command/cards/` and look for my answer in `~/.hive-command/answers.jsonl`.
+```markdown
+When you need a yes or a no from me and can go on with something else, write ~/.hive-command/cards/<any-name>.json like this:
+{"kind": "review", "project": "<folder name>", "title": "<the question>", "text": "<one sentence>", "yes": "Yes", "no": "No"}
+Use "kind": "alert" if it is urgent. Then look for my answer in ~/.hive-command/answers.jsonl.
+During a long build, keep ~/.hive-command/builds/<any-name>.json up to date, and delete it at the end:
+{"project": "<folder name>", "title": "<what is being built>", "pct": 40}
+```
+
+A file without a `title` is left out.
 
 ## Works on
 
