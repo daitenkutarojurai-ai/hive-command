@@ -29,11 +29,13 @@ Python 3.9 or newer. Nothing to install, no account, no API key, and nothing lea
 | Raiders from the south | A card marked `alert` waits for you |
 | A giant | Your computer is above 90 % |
 | The base in ruins | No agent is working. The first one back rebuilds it |
-| The expedition, on the second screen | They walk to the build that is furthest along |
+| A squad boards a dropship, and the second screen follows it | It goes to a build, or to an agent at work. It comes back with the news |
 | A nest, and its life bar | A build, and what is left to do |
 | Golden wardens at a gate | Orders that wait for your answer |
 | The camp fire | Nobody works, so nobody walks |
-| A statue with a burning torch | Something you are proud of, past 50,000 |
+| Somebody on the road with a load | One of your agents, and its real work |
+| A drone with a crate, a beam or a cogwheel | The mothership sends parts to the building sites |
+| A statue with a burning torch, and the flames around it | What you are proud of, past 50,000 |
 
 When a build starts or ends, a short film plays once beside your own base, live: a convoy at the start, the goals ticked one by one at the end. "No more films" turns them off.
 
@@ -43,21 +45,23 @@ The operator, at the bottom left of the base, tells you all of it in plain sente
 
 The others talk too: workers say what they are really doing, soldiers complain about the sand, the swarm has opinions. And something is going on. Milo, a recruit, has noticed that time skips when nobody is looking. The story goes on from one visit to the next, and most of what they find strange is true of the page. Touch a soldier: they answer.
 
-Every agent has a character, always the same one: a poet, a pessimist, somebody who knows the rule book by heart. On a phone their words appear in the operator's box, so nothing covers the base.
+Every agent has a character, always the same one: a poet, a pessimist, somebody who knows the rule book by heart. Whoever speaks shows their face beside their words, so nothing covers the base.
 
 ## The expedition
 
-![Ember, Kit, Vasco, Doc and Tiny in front of the golden wardens](docs/expedition.jpg)
+![The base, and beside it the squad in front of the golden wardens, waiting for an order](docs/expedition.jpg)
 
-Under the base, a second screen follows five soldiers on the road. Where they go, what they fight and when they rest all come from your real work. Eighteen short episodes are told on the way, one after the other, from one visit to the next. They meet people too, and some of them come back to the base for a while. Click the screen to open the journal.
+Five soldiers walk out of the command post, board a dropship and leave the base. From there the second screen follows them: the landing, the winding road, the bridge, the nests, the way back. Where they go, what they fight and when they rest all come from your real work. Sometimes they ask you for an order, and you have fifteen seconds to choose: attack a nest or sneak past it, look at what waits for you or leave it for later. Without an answer, they decide.
 
-A squad leaves by dropship for each build, and comes back with the news. Under the base, one small column per project lists every agent and every build.
+Twenty-eight short episodes are told on the way, one after the other, from one visit to the next. They meet people too. One at a time, those people come and stay at the base for a while, tired and not very polite. Click the screen to open the journal.
+
+Under the base, one small column per project lists every agent and every build.
 
 | The swarm attacks | Nobody works: the base falls |
 |---|---|
 | ![A raid](docs/raid.jpg) | ![The ruins](docs/ruins.jpg) |
 
-The base always fits your window. In a narrow one it turns upright, so nothing scrolls sideways:
+On a computer the two screens stand side by side. In a narrow window the base turns upright and the expedition goes under it, so nothing scrolls sideways:
 
 <img src="docs/narrow.jpg" width="280" alt="The base in a narrow window">
 
@@ -78,7 +82,7 @@ Without any setting, a project is simply the folder an agent works in. To choose
 
 `match` is looked for in the session's name and folder first, then in the files it touches. Without it, the name itself is looked for, written with spaces, dashes or underscores. The base has three plots: the first projects of the list get them, and a busy project takes the place of an idle one.
 
-A statue for what went really well: `"trophies": [{ "title": "Launch video", "project": "Orbit Shop", "count": 612000, "unit": "views" }]`. Bronze from 50,000, gold from 500,000, white gold from a million. The three best stand on the base.
+A statue for what went really well: `"trophies": [{ "title": "Launch video", "project": "Orbit Shop", "count": 612000, "unit": "views" }]`. Bronze from 50,000, gold from 500,000, white gold from a million. The best one gets the statue, the next six a flame around it.
 
 The garage shows your `crontab`. To show something else: `"garage": [{ "name": "nightly tests", "when": "02:00" }]`.
 
