@@ -55,7 +55,9 @@ The view comes a little closer to whoever speaks or to a ship that leaves, by it
 
 Five soldiers walk out of the command post, board a dropship and leave the base. From there the second screen follows them: the landing, the winding road, the bridge, the nests, the way back. Each project has its own land: a temple under the ash with a river of fire, a town the swarm is eating, a station over the void, the living world of the swarm. Where they go, what they fight and when they rest all come from your real work. Sometimes they ask you for an order, and you have fifteen seconds to choose: attack a nest or sneak past it, look at what waits for you or leave it for later. Without an answer, they decide.
 
-Twenty-eight short episodes are told on the way, one after the other, from one visit to the next. They meet people too. One at a time, those people come and stay at the base for a while, tired and not very polite. Click the screen to open the journal.
+Thirteen questions also come up on the road: two paths, a door without a wall, a lost little creature. Your answer changes what happens next, a fight, a storm, a camp, or a piece of an old lamp. Twelve pieces make it whole.
+
+Thirty-five short episodes are told on the way, one after the other, from one visit to the next. They meet people too. One at a time, those people come and stay at the base for a while, tired and not very polite. Click the screen to open the journal.
 
 Under the base, one small column per project lists every agent and every build.
 

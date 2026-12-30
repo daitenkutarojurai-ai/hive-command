@@ -24,7 +24,7 @@ const COMMS = (() => {
   };
 })();
 const TREK = (() => {
-  const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180), LAP = 48, DEEP = 1360, ART = '?v=12', PACE = 2.5;
+  const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180), LAP = 48, DEEP = 1360, ART = '?v=13', PACE = 2.5;
   // sheets: file, columns, size on the ground, height of the middle. things: file, width, height, height of the middle (in units)
   const SHEET = { fl: ['flame', 5, 3.3, 0.95], m: ['marines', 6, 3.3, 0.95], doc: ['medic', 5, 3.3, 0.95], bb: ['titan', 6, 8, 2], z: ['bugs', 4, 3.6, 0.7], y: ['spitters', 4, 3.6, 0.95], b: ['beast', 5, 6.4, 1.2], g: ['knight', 6, 4.4, 1.3], s: ['strider', 5, 5.2, 1.2], ship: ['ships', 2, 6.6, 0.95], w: ['workers', 14, 3.3, 0.95],
     marshal: ['marshal', 4, 3.3, 0.95], queen: ['queen', 4, 4.2, 1.3], hood: ['hood', 4, 3.6, 1.15], brute: ['brute', 4, 4, 1.1] };
@@ -63,7 +63,7 @@ const TREK = (() => {
   let away = false, order = null, live = false, tune = 0, chase = false; // away: from the order of the base until the ship has them back · live: this screen follows them · tune: the picture comes in
 
   // ---- what this device remembers of the road
-  const memo = { km: 0, kills: 0, fell: 0, ep: 0, nests: {}, met: {}, log: [], at: 0 };
+  const memo = { km: 0, kills: 0, fell: 0, ep: 0, nests: {}, met: {}, log: [], at: 0, asked: [], shards: 0, pet: false };
   try { Object.assign(memo, JSON.parse(localStorage.getItem('trek') || '{}')); } catch { /* private window */ }
   const save = () => { memo.at = Date.now(); saved = clock; try { localStorage.setItem('trek', JSON.stringify(memo)); } catch { /* private window */ } };
   const log = (text) => { if (text && memo.log[0]?.[1] !== text) memo.log = [[Date.now(), text], ...memo.log].slice(0, 30); save(); };
@@ -95,13 +95,35 @@ const TREK = (() => {
     for (const [who, text, hold = 0] of lines) { AIR.take('trek'); if (hold) yield* wait(hold); said = { who, text }; let t = 1.9 + text.length * 0.062; while (t > 0) { AIR.take('trek'); t -= yield; } said = null; }
     AIR.free('trek'); return true;
   }
-  /** They ask for orders: two buttons under the question. Without an answer, they decide. Not more than once every two minutes. */
+  /** They ask for orders: two buttons under the question. Without an answer, they decide (null). undefined: they could not ask. Not more than once a minute. */
   function* ask(o) {
-    if (!o || !visible || clock - lastAsk < 130) return null;
-    let w = 8; while (AIR.busy('trek') && (w -= yield) > 0); if (AIR.busy('trek')) return null;
+    if (!o || !visible || clock - lastAsk < 45) return;
+    let w = 8; while (AIR.busy('trek') && (w -= yield) > 0); if (AIR.busy('trek')) return;
     lastAsk = clock; said = { who: o.ask[0], text: o.ask[1] }; choice = { list: o.list, left: 15, max: 15, got: null };
     while (choice.got == null && choice.left > 0) { AIR.take('trek'); choice.left -= yield; } const got = choice.got; choice = said = null; AIR.free('trek');
     yield* talk(got == null ? o.none : o[got], got == null ? 2 : 9); return got;
+  }
+  /** A question on the road, and what the answer brings (QUEST.dilemmas). Each one comes once before any comes back. */
+  function* dilemma(f) {
+    const all = (QUEST.dilemmas || []).filter((d) => !d.if || d.if(f)); if (!all.length) return false;
+    let left = all.filter((d) => !memo.asked.includes(d.id)); if (!left.length) { memo.asked = memo.asked.slice(-1); left = all.filter((d) => !memo.asked.includes(d.id)); }
+    const d = pick(left), [who, text] = d.ask, sheet = { gold: 'g', queen: 'queen', marshal: 'marshal' }[who]; let guest = null;
+    if (sheet) { get(SHEET[sheet][0]); const s = X + 11, [x, y] = side(s, 0.2), p = at(s); guest = npc(who, sheet, x, y, face(-p.u, -p.v)); yield* reach(s - 4.2); gaze = guest; } else { march = false; yield* wait(0.4); }
+    const got = yield* ask({ ...d, ask: [who, typeof text === 'function' ? text(f) : text] });
+    if (got !== undefined) {
+      memo.asked = [...memo.asked, d.id]; if (got) log(QUEST.words.log.order(d.kept[got])); else save();
+      const next = d.does[got || 'none'];
+      if (next === 'shard') yield* shard(); else if (next === 'party') { const c = at(X); for (let i = 0; i < 8; i++) { rocket(c.x + near(6), c.y + near(4)); yield* wait(0.4); } } else if (next === 'pet') { memo.pet = true; save(); } else if (next === 'storm') { storm = 34; march = true; yield* wait(4); }
+      if (guest) { gaze = null; vanish([guest]); guest = null; }
+      if (next === 'swarm') yield* swarm(f); else if (next === 'camp') yield* camp(f);
+    }
+    if (guest) { gaze = null; vanish([guest]); }
+    return got !== undefined;
+  }
+  /** A piece of the lamp of the thirteenth lighthouse. Twelve make it whole, then they start again. */
+  function* shard() {
+    const c = at(X + 1.2); memo.shards = (memo.shards % 12) + 1; const n = memo.shards; burst(c.x, c.y, '#ffe9a8', 30, 3, 1); bits.push({ x: c.x, y: c.y, z: 1.2, vx: 0, vy: 0, vz: 0.5, t: 1.6, max: 1.6, c: '#ffd27a', r: 80, flash: true }); log(QUEST.words.log.shard(n));
+    if (n >= 12) for (let i = 0; i < 12; i++) { rocket(c.x + near(7), c.y + near(4)); yield* wait(0.35); } yield* talk(QUEST.shard(n), 9);
   }
   function* fight(max = 30) { let quietFor = 0; while (max > 0 && quietFor < 0.8) { const dt = yield; max -= dt; quietFor = foes.length || target?.hot ? 0 : quietFor + dt; } for (const f of foes) f.hp = 0; }
   function* swarm(f, story) {
@@ -113,7 +135,7 @@ const TREK = (() => {
   }
   function* nest(f, t) {
     const was = memo.nests[t.id], c = clearing(9), n = thing('spire', c.x, c.y, { name: t.name, life: 100 - (was ?? t.pct ?? 0), left: 100 - (t.pct ?? 0), bar: t.pct != null });
-    march = true; halt = c.s - 6; yield* until(() => X >= c.s - 7, 40); yield* reach(c.s - 6.2); const got = yield* ask(QUEST.orders.nest(t)); if (!got) yield* talk(QUEST.nest.see(t), 1);
+    march = true; halt = c.s - 6; yield* until(() => X >= c.s - 7, 40); yield* reach(c.s - 6.2); const got = yield* ask(QUEST.orders.nest(t)); if (got === undefined) yield* talk(QUEST.nest.see(t), 1);
     if (got === 'b') { slow = 0.42; yield* reach(c.s + 1.5); if (Math.random() < 0.55) { yield* talk(QUEST.orders.caught(), 5); slow = 1; } else { yield* reach(c.s + 8); slow = 1; return yield* talk(QUEST.orders.unseen(), 12); } }
     slow = 1; gaze = n; yield* reach(c.s - 0.4); target = n; n.hot = true;
     for (let i = 0; i < 5; i++) nestling('z', n); yield* wait(4); for (let i = 0; i < 3; i++) nestling(i ? 'z' : 'y', n); if (Math.random() < 0.5) { yield* wait(1.5); foe('z', 3.5); foe('z', 5.9); foe('z', 4.7); } yield* wait(3); n.hot = false; n.life = n.left; yield* fight(12); target = null;
@@ -127,7 +149,7 @@ const TREK = (() => {
     yield* wait(0.5); if (!story) yield* talk(QUEST.wave.after()); vanish(l);
   }
   function* gate(f) {
-    get('knight'); const c = clearing(8), g = thing('gate', c.x, c.y), l = golden(2, c.s + 1.6); yield* reach(c.s - 4.6); gaze = g; log(QUEST.words.log.gate(f)); const got = yield* ask(QUEST.orders.gate(f)); if (got === 'a') WORLD.act?.('review'); if (!got) yield* talk(QUEST.gate(f)); yield* wait(1.5); gaze = null; vanish(l);
+    get('knight'); const c = clearing(8), g = thing('gate', c.x, c.y), l = golden(2, c.s + 1.6); yield* reach(c.s - 4.6); gaze = g; log(QUEST.words.log.gate(f)); const got = yield* ask(QUEST.orders.gate(f)); if (got === 'a') WORLD.act?.('review'); if (got === undefined) yield* talk(QUEST.gate(f)); yield* wait(1.5); gaze = null; vanish(l);
   }
   function* camp(f, story) { // around the fire: as long as nobody works, or just a moment
     const c = clearing(6), t = thing('camp', c.x, c.y - 0.5, { fire: true }), seat = { fl: [1.7, -1.7], kim: [-1.9, -0.9], vas: [0.3, -2.4], doc: [-1.2, -2.3], bb: [-4.6, -2.4] };
@@ -169,7 +191,7 @@ const TREK = (() => {
     return { ...f, ...(goal || f.goals[0] || { title: '', pct: null }) };
   }
   const steer = (f, g) => { goal = g ? { ...g, from: Date.now() } : null; since = clock; return { ...f, ...(goal || { title: '', pct: null }) }; };
-  const PLAN = ['road', 'fight', 'tale', 'nest', 'porter', 'gate', 'swarm', 'stele', 'nest', 'tale', 'gold', 'porter', 'road', 'nest', 'camp'], LONG = 210; // seconds out there, before the ship comes back for them
+  const PLAN = ['road', 'order', 'fight', 'tale', 'order', 'nest', 'porter', 'order', 'gate', 'swarm', 'order', 'stele', 'nest', 'order', 'tale', 'gold', 'order', 'porter', 'road', 'order', 'nest', 'camp'], LONG = 240; // seconds out there, before the ship comes back for them
   /** One departure after another: the base gives the order (TREK.go), and hears when they are back in the ship (TREK.out). */
   function* life() {
     for (;;) {
@@ -195,8 +217,8 @@ const TREK = (() => {
       if (what === 'fight') what = f.nests.length && !f.alerts ? 'nest' : 'swarm';
       if (what === 'nest' && !f.nests.length) what = 'swarm'; if ((what === 'gate' && !f.waiting) || (what === 'porter' && !f.workers?.length) || (what === 'stele' && !f.hits?.length)) what = 'road'; march = true;
       if (story) { const [name, kind, , who] = next, go = { road: () => talk(story, 40), camp: () => camp(f, story), swarm: () => swarm(f, story), gold: () => gold(f, story), meet: () => meet(f, story, who), ruin: () => ruin(f, story) }[kind]; yield* go(); memo.ep++; log(`« ${name} »`); }
-      else if (what === 'nest') yield* nest(f, f.nests[n++ % f.nests.length]); else if (what === 'swarm') yield* swarm(f); else if (what === 'gold') yield* gold(f); else if (what === 'gate') yield* gate(f); else if (what === 'camp') yield* camp(f); else if (what === 'porter') yield* porter(f);
-      else if (what === 'stele') { const t = pick(f.hits); yield* ruin(f, QUEST.stele(t), { name: t.title }); } else yield* talk(pick(QUEST.road(f)), 8);
+      else if (what === 'order') { if (!(yield* dilemma(f))) yield* talk(pick(memo.pet && QUEST.pet ? [QUEST.pet(), ...QUEST.road(f)] : QUEST.road(f)), 8); } else if (what === 'nest') yield* nest(f, f.nests[n++ % f.nests.length]); else if (what === 'swarm') yield* swarm(f); else if (what === 'gold') yield* gold(f); else if (what === 'gate') yield* gate(f); else if (what === 'camp') yield* camp(f); else if (what === 'porter') yield* porter(f);
+      else if (what === 'stele') { const t = pick(f.hits); yield* ruin(f, QUEST.stele(t), { name: t.title }); } else yield* talk(memo.pet && QUEST.pet && Math.random() < 0.3 ? QUEST.pet() : pick(QUEST.road(f)), 8);
       foes = foes.filter((x) => x.hp > 0); target = null; march = true; yield* wait(3 + Math.random() * 4);
     }
   }
@@ -342,7 +364,7 @@ const TREK = (() => {
     el = h('div', { class: 'trek home' }, canvas, roll, head, asked); cx = near(20); for (const s of FIRST) get(SHEET[s][0]); for (const t of ['spire', 'camp']) get(t);
     new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas); return el;
   }
-  return { view, wake, memo, met: () => memo.met, again() { memo.ep = 0; turn = 0; save(); }, at(n, ep) { turn = n; if (ep != null) memo.ep = ep; plot = null; away = true; order = { key: null }; },
+  return { view, wake, memo, met: () => memo.met, again() { memo.ep = 0; memo.asked = []; turn = 0; save(); }, at(n, ep) { turn = n; if (ep != null) memo.ep = ep; plot = null; away = true; order = { key: null }; },
     /** The base: here they come (key: where they go; null: they are there already). out: are they still away. recall: the ship goes back for them after what they are doing. */
     go(key) { away = true; order = { key }; }, out: () => away, recall() { since = -999; },
     run(s, dt = 0.05) { for (let t = 0; t < s - 1e-6; t += dt) tick(dt); draw(); return this.now(); }, // for the tests

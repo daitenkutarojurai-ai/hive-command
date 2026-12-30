@@ -42,7 +42,7 @@ const BASE = (() => {
   const ROOF = [1.2, 3.2, 2.9, 3.6, 4.5], POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]];
   // sheets: columns, size on the ground, height of the middle
   const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7], v: [2, 5.2, 0.75], marshal: [4, 3.3, 0.95], queen: [4, 4.2, 1.3], hood: [4, 3.6, 1.15], brute: [4, 4, 1.1], fl: [5, 3.3, 0.95], doc: [5, 3.3, 0.95], bb: [6, 8, 2] };
-  const ART = '?v=12'; // raise it when a drawing changes
+  const ART = '?v=13'; // raise it when a drawing changes
   const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', v: 'ships', fl: 'flame', doc: 'medic', bb: 'titan', dish: 'dish', fly: 'stage-fly', sky: 'sky' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
   let el, cams, canvas, own, ctx, ground, filming = 0, talk, radio, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
@@ -349,7 +349,7 @@ const BASE = (() => {
   let statues = [], flames = [], built = {}; const BUILD = 26; try { built = JSON.parse(localStorage.getItem('monument') || '{}'); } catch { /* private window */ }
   function monuments() {
     const all = WORLD.statues?.() || [], old = statues[0]; flames = all.slice(1, 7);
-    statues = all.slice(0, 1).map((s) => { get('hero' + s.rank, 'hero-' + s.rank); const was = old?.id === s.id && old.rank === s.rank && old; return { ...s, statue: true, x: P.STATUE[0], y: P.STATUE[1], t: was ? was.t : (built.id === s.id && built.rank >= s.rank) || quiet() ? 0 : BUILD, on: was?.on, party: was?.party || 0 }; });
+    statues = all.slice(0, 1).map((s) => { get('hero' + s.rank, 'hero-' + s.rank); const was = old?.id === s.id && old.rank === s.rank && old; return { ...s, statue: true, x: P.STATUE[0], y: P.STATUE[1], t: was ? was.t : (built.v === 2 && built.id === s.id && built.rank >= s.rank) || quiet() ? 0 : BUILD, on: was?.on, party: was?.party || 0 }; });
     if (statues.some((s) => s.t > 0)) get('scaffold', 'scaffold');
   }
   function mason(dt) {
@@ -358,7 +358,7 @@ const BASE = (() => {
     if (!(s.t > 0) || clock < 5 || !['calm', 'raid'].includes(phase) || !ready('hero' + s.rank)) return;
     if (!s.on) { s.on = true; flash(QUEST.statue.start(s)); }
     s.t -= dt; if (Math.random() < 0.3) { const a = pick([-1, 1]); burst(s.x + a * 1.5, s.y - 0.6, '#ffc14a', 3, 2, 0.9 + 3 * Math.random()); }
-    if (s.t <= 0) { s.t = 0; s.party = 6; built = { id: s.id, rank: s.rank }; try { localStorage.setItem('monument', JSON.stringify(built)); } catch { /* private window */ } if (!tale) { silence(); play(QUEST.statue.cheer(s)); } }
+    if (s.t <= 0) { s.t = 0; s.party = 6; built = { id: s.id, rank: s.rank, v: 2 }; try { localStorage.setItem('monument', JSON.stringify(built)); } catch { /* private window */ } if (!tale) { silence(); play(QUEST.statue.cheer(s)); } }
   }
   function monument(s) {
     const name = 'hero' + s.rank, pic = img[name], z = P.STATUE[2]; if (!ready(name) || (s.t > 0 && !s.on)) return;
@@ -369,7 +369,7 @@ const BASE = (() => {
     }
     ctx.drawImage(pic, x - w / 2, y - h / 2, w, h);
     const beat = (i) => (quiet() ? 1 : 0.85 + 0.15 * Math.sin(clock * 13 + i) + 0.1 * Math.sin(clock * 7.3 + i * 2)), at = (dx, dy, dz, c, r, a) => glow(s.x + dx * z, s.y + dy * z, dz * z, c, r * z, a), fire = (dx, dy, dz, r, i, c = '#ff6a1c') => { at(dx, dy, dz, c, r * beat(i), 0.8); at(dx, dy, dz + r * 0.004, '#ff9a2c', r * 0.62 * beat(i), 0.9); at(dx, dy, dz + r * 0.009, '#ffe9a8', r * 0.34 * beat(i), 0.95); if (!quiet() && Math.random() < 0.08) bits.push({ x: s.x + dx * z, y: s.y + dy * z, z: (dz + 0.4) * z, vx: near(0.4), vy: 0, vz: 3.4, t: 0.7, max: 0.7, c: '#ff9a2c', r: 3 }); };
-    at(-0.12, 0.2, 5.1, '#ff7a0c', 30, 0.5 + (quiet() ? 0 : 0.15 * Math.sin(clock * 1.7))); fire(1.22, 0.68, 7.1, 74, 0); // the visor, the torch
+    at(0, -1.3, 4.87, '#ff7a0c', 92, 0.34 + (quiet() ? 0 : 0.12 * Math.sin(clock * 1.7) + 0.05 * Math.sin(clock * 5.3))); for (const e of [-1, 1]) fire(e * 1.05, 0.39, 6.2, 40, e + 7); // the porthole of the helmet (statue.py), its two chimneys
     flames.forEach((f, i) => { const a = ([4, 5, 3, 0, 2, 1][i] * Math.PI) / 3; fire(2.62 * Math.cos(a), 2.62 * Math.sin(a), 0.75, 46, i + 1, f.color); });
     if (chosen === 'statue:' + s.id) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(...px(s.x, s.y), 158 * z, 106 * z, 0, 0, 7); ctx.stroke(); }
   }
@@ -473,6 +473,14 @@ const BASE = (() => {
     font(`700 ${f}px`); ctx.fillStyle = '#f2f6f8'; ctx.fillText(text, x + f * 0.1, base);
     if (sub) { font(`600 ${f * 0.86}px`); ctx.fillStyle = '#c3ced4'; ctx.fillText(sub, x + f * 0.1, base + under); }
     if (more != null) { const b = base + under + f * 0.34; ctx.fillStyle = '#26323a'; ctx.fillRect(x - w / 2 + f * 0.5, b, w - f * 0.8, f * 0.3); ctx.fillStyle = color; ctx.fillRect(x - w / 2 + f * 0.5, b, ((w - f * 0.8) * more) / 100, f * 0.3); }
+  }
+  /** On a computer only: who an agent or a ship is and what it does, in a few small words without a frame. No room for it: it is not written (a name never covers another one, and never jumps). */
+  function whisper(taken, text, x, y, color) {
+    const f = Math.min(13 / view.k, Math.max(15, 9.5 / view.k)); ctx.font = `600 ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.textAlign = 'center';
+    const w = ctx.measureText(text).width + f, high = f * 1.3; x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x)); y = Math.max(4, y - high);
+    if (taken.some((t) => Math.abs(t.x - x) < (t.w + w) / 2 && y < t.y + t.h && y + high > t.y)) return;
+    taken.push({ x, y, w, h: high }); const base = y + f; ctx.globalAlpha = 0.88; ctx.lineJoin = 'round'; ctx.lineWidth = f * 0.32; ctx.strokeStyle = '#05090ccc'; ctx.strokeText(text, x + f * 0.3, base); ctx.fillStyle = '#dfe8ec'; ctx.fillText(text, x + f * 0.3, base);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x - w / 2 + f * 0.38, base - f * 0.34, f * 0.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
   /** Who is speaking: three dots above them. The words are beside their face, in the corner of the operator (relay). */
   function mark(b) {
@@ -635,6 +643,12 @@ const BASE = (() => {
       if (hive && many() && hive.z < 3) { const [x, y] = px(hive.x, hive.y, hive.z), w = WORLD.hive(); if (chosen === 'mother') put(w.tag, x, y + 190, '#8fe6ff', w.sub); else badge(taken, String(fleet.length), x + 205, y + 74, '#8fe6ff', (100 * fleet.filter((f) => f.state === 'work').length) / fleet.length); }
       for (const g of visitors) if (named(g)) put(QUEST.by[g.key], ...px(g.x, g.y, 2.9), '#ffd24a');
       for (const u of units.values()) if (!(u.inside > 0) && !u.hidden && named(u)) put(u.soul && !P.end ? `${u.soul.first} · ${u.tag}` : u.tag, ...px(u.x, u.y, 2.75), u.color || '#9fb0ba');
+      if (!P.end) { // the others, very small
+        const brief = (...l) => l.filter(Boolean).join(' · ');
+        for (const f of fleet) if (f.x != null && !named(f)) whisper(taken, brief(f.tag, f.pct == null ? f.sub : `${f.pct} %`), ...px(f.x, f.y, f.z + 2 * f.size), f.color);
+        if (hive && many() && hive.z < 3 && chosen !== 'mother') { const w = WORLD.hive(); whisper(taken, brief(w.tag, w.sub), px(hive.x, hive.y, hive.z)[0], px(hive.x, hive.y, hive.z)[1] + 190, '#8fe6ff'); }
+        for (const u of units.values()) if (!(u.inside > 0) && !u.hidden && !named(u)) whisper(taken, brief(u.tag, u.brief), ...px(u.x, u.y, 2.6), u.color || '#9fb0ba');
+      }
     }
     if (!shot && !still && bubbles.length) mark(bubbles.at(-1));
     if (phase === 'siege' || (trouble.big && phase === 'raid')) wash(`rgba(255,50,20,${0.04 + 0.05 * slow})`);
