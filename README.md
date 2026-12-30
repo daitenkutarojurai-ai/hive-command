@@ -1,0 +1,117 @@
+# Hive Command
+
+**Your AI agents, as a living base.** A dashboard inspired by StarCraft: every Claude Code session on your computer becomes a worker, every project gets its own building site, and when nobody works any more, the swarm takes the base.
+
+![The base with six agents at work](docs/base.jpg)
+
+```bash
+git clone https://github.com/daitenkutarojurai-ai/hive-command
+cd hive-command
+python3 hive.py --demo     # a made-up studio, to look around
+python3 hive.py            # your own Claude Code sessions
+```
+
+Python 3.9 or newer. Nothing to install, no account, no API key, and nothing leaves your computer.
+
+## Everything on the map is something real
+
+| On the base | In real life |
+|---|---|
+| A worker, in the colour of its project | An agent at work, right now |
+| It mines crystals | It reads files or searches the web |
+| It comes back from the refinery with gas | It runs commands |
+| It welds at a building site | It writes code. One site per project |
+| Little drones around it | The helpers (subagents) it started |
+| A building that goes up, then takes off | A build you follow, from 0 to 100 % |
+| Machines parked in the garage | Your scheduled jobs (`crontab`) |
+| Raiders from the south | A card marked `alert` waits for you |
+| A giant | Your computer is above 90 % |
+| The base in ruins | No agent is working. The first one back rebuilds it |
+
+The operator tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
+
+| The swarm attacks | Nobody works: the base falls |
+|---|---|
+| ![A raid](docs/raid.jpg) | ![The ruins](docs/ruins.jpg) |
+
+**Work mode**, top right, stops every animation: one still picture that stays true. Your choice is remembered, and the system setting "reduce motion" does the same.
+
+## Name your projects
+
+Without any setting, a project is simply the folder an agent works in. To choose names and colours, write `~/.hive-command/config.json`:
+
+```json
+{
+  "projects": [
+    { "name": "Orbit Shop", "tag": "Orbit", "color": "#f0913c", "match": "orbit-shop|checkout" },
+    { "name": "Tidal Notes", "tag": "Tidal", "color": "#56c7ea" }
+  ]
+}
+```
+
+`match` is looked for in the session's name and folder first, then in the files it touches. Without it, the name itself is looked for, written with spaces, dashes or underscores. The base has three plots: the first projects of the list get them, and a busy project takes the place of an idle one.
+
+The garage shows your `crontab`. To show something else: `"garage": [{ "name": "nightly tests", "when": "02:00" }]`.
+
+## Let your agents ask you things
+
+Any script or agent can drop a small file, and it shows up on the page.
+
+**A question for you**: `~/.hive-command/cards/<any-name>.json`
+
+```json
+{ "kind": "alert", "project": "orbit-shop", "title": "Checkout tests are failing", "text": "Roll the change back first?", "yes": "Roll back", "no": "Keep it" }
+```
+
+`kind` is `alert`, `review` or `idea`. Swipe right for yes, left for no. Your answer is added to `~/.hive-command/answers.jsonl`:
+
+```json
+{"id": "any-name", "answer": "yes", "note": "", "at": 1798620038}
+```
+
+**A build to follow**: `~/.hive-command/builds/<any-name>.json`. Write it again when the number changes, delete it when it is over.
+
+```json
+{ "project": "orbit-shop", "title": "Orbit Shop 3.0", "pct": 56 }
+```
+
+A line like this one in your `CLAUDE.md` is enough for your agents to use it:
+
+> When you need a yes or a no from me and can go on with something else, write a card in `~/.hive-command/cards/` and look for my answer in `~/.hive-command/answers.jsonl`.
+
+## Works on
+
+| | Agents, cards, builds | Processor | Memory | Scheduled jobs |
+|---|---|---|---|---|
+| Linux | yes | yes | yes | yes |
+| macOS | yes | yes (load average) | no | yes |
+| Windows (`py hive.py`) | yes | no | no | with `garage` in `config.json` |
+
+It was tested on Linux. If something is wrong elsewhere, open an issue.
+
+## What it does not do
+
+It watches and it asks. It does not start, stop or change your agents, and it never sends them anything: they read your answers if you told them to. It sees Claude Code sessions of this computer only (`~/.claude/projects`); other tools can still use cards and builds.
+
+## Privacy
+
+`hive.py` reads the start and the end of Claude Code's local session files to know what each agent is doing. It listens on `127.0.0.1` only, refuses requests that come from another website, and makes no network call at all.
+
+## How it is made
+
+Two small Python files and four small JavaScript files, no framework, no build step.
+
+| File | Role |
+|---|---|
+| `hive.py` | The local server: sessions, computer, cards, builds |
+| `demo.py` | The made-up studio of `--demo` |
+| `public/base.js` | The base: movement, fights, fall and rebuilding, drawn on a canvas |
+| `public/world.js` | What the base shows and what the operator says |
+| `public/app.js` | The page around it: the cards and work mode |
+| `public/kit.js` | Small helpers they share |
+
+Every picture is original: 3D models rendered in Blender, and a generated portrait animated by hand-written code.
+
+## Licence
+
+[MIT](LICENSE), pictures included. Hive Command is a fan-made tribute to a genre. It is not affiliated with, or endorsed by, Blizzard Entertainment or Anthropic, and contains none of their assets. StarCraft is a trademark of Blizzard Entertainment, Inc. Claude is a trademark of Anthropic, PBC.

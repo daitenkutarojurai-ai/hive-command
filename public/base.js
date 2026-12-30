@@ -1,0 +1,415 @@
+'use strict';
+// ------------------------------------------------------------ the base: everything on it is something real
+// a worker = an agent at work, in the colour of its project · crystals = it reads and searches · gas = it runs commands · building site = it writes
+// one building site per project: its building grows with the true progress of what is being made there, and takes off when it is finished
+// the swarm = the problems: a few raiders for each alert, a giant when the server is close to its limit
+// nobody at work at all: the swarm takes the base, building after building. The first agent back takes it back.
+// This file knows nothing of the data: WORLD answers its questions (the script loaded just before this one).
+const BASE = (() => {
+  const W = 2200, H = 880, S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180);
+  const px = (x, y, z = 0) => [W / 2 + x * S, H / 2 - (y * SIN + z * COS) * S];
+  const GEMS = [[-19.4, 4.8], [-17.8, 6.6], [-20, 2.2], [-18.8, -0.2], [-16.2, 7.8], [-17.8, -2.6]], DOOR = [-5, -2.1], GAS = [11.05, 3.7];
+  const SITES = [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], ROOF = [1.2, 3.2, 2.9, 3.6, 4.5];
+  const PADS = [...Array(6)].map((_, i) => [-17.9 + i * 2.2, -8.9]), LAMPS = [[-13, 4.4], [-10.6, -4.4], [-2.7, -7.7], [14.6, 1.4], [19.6, -1.8]], BLUE = [[3.6, 1], [-20.8, -6.6]];
+  const POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]], DEPOTS = [[1.6, 7, 6], [4.2, 7.4, 6]];
+  const GUARD = [[13.8, -10.7], [17.4, -10.2], [10, -10.9], [6.2, -10.6], [2.4, -11], [-1.4, -10.7], [19.6, -5.4], [15.6, -12]];
+  const NEST = [20, -10.9], EDGES = [NEST, [23, 2.5], [9, 14], [-7, -14.4], [-23, -5]];
+  // what the swarm destroys, in this order: x, y, size, when (seconds after the first building)
+  const PREY = [[15.2, -4.6, 3.6], [19.4, 9.4, 2], [8.2, -4.6, 3.6], [10.5, 6.2, 3.6], [1.2, -4.6, 3.6], [4.4, 9.4, 2], [1.8, 9, 2], [-12.4, -8.8, 5], [-12.4, 8.8, 2], [-5, 4, 6]];
+  // sheets: columns, size on the ground, height of the middle
+  const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7] };
+  const ART = '?v=3'; // raise it when a drawing changes
+  const files = { map: 'base', units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4', fly: 'stage-fly' }, img = {};
+  let el, canvas, ctx, ground, talk, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
+  let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
+  let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
+
+  const get = (k, f) => { if (!img[k]) { img[k] = new Image(); img[k].onload = () => quiet() && el?.isConnected && draw(); img[k].onerror = () => { delete img[k]; setTimeout(() => get(k, f), 4000); }; img[k].src = `/art/${f}.webp${ART}`; } };
+  const load = () => { for (const [k, f] of Object.entries(files)) get(k, f); };
+  const ready = (k) => img[k]?.complete && img[k].naturalWidth;
+  const seed = (s) => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const pick = (l) => l[Math.floor(Math.random() * l.length)], near = (n) => (Math.random() - 0.5) * 2 * n;
+  const face = (dx, dy) => ((Math.round(-Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  // ---- the workers: where they go next
+  const ROAD = { gem: () => [[-10.4, -2.6]], gas: () => [[8.4, 1.5], [1.6, 0.1], [-0.6, -1.5]], door: () => [], depot: () => [[1, 4.8], [0.6, 0.2], [-0.6, -1.5]], site: (u) => [[u.at[0], -8.15], [-2.4, -7.9], [-2.6, -3.4]] };
+  function send(u, place, target) { // always by the door of the command post
+    const out = u.place === place ? [] : ROAD[u.place](u);
+    if (place === 'site') u.at = target;
+    const back = u.place === place ? [] : ROAD[place](u).reverse();
+    u.path = [...out, ...(out.length || back.length ? [[DOOR[0] + u.lane, DOOR[1] - 0.4]] : []), ...back].map(([x, y]) => [x + u.lane * 0.6, y + u.lane * 0.4]).concat([target]);
+    u.place = place;
+  }
+  const same = (u) => [...units.values()].filter((v) => v !== u && v.job === u.job && v.site === u.site && !v.leaving);
+  const spot = (u, n) => { const taken = same(u).map((v) => v.spot); for (let i = 1; i <= n; i++) if (!taken.includes((u.spot + i) % n)) return (u.spot + i) % n; return (u.spot + 1) % n; }; // the next free post
+  const rank = (u) => same(u).filter((v) => v.id < u.id).length, wait = (n) => [DOOR[0] - 3 + (n % 6) * 1.15, DOOR[1] - 1.4 - Math.floor(n / 6) * 1.5];
+  function think(u) {
+    if (u.leaving) { if (u.place === 'door' && !u.load) return units.delete(u.id); u.next = () => { u.load = ''; units.delete(u.id); }; return send(u, 'door', DOOR); }
+    if (u.load) { u.next = () => { burst(DOOR[0], DOOR[1] + 0.8, u.load === 'gas' ? '#9cf04a' : '#5fd0ff', 12, 2.4); u.load = ''; }; return send(u, 'door', [DOOR[0] + u.lane * 0.6, DOOR[1]]); }
+    if (u.job === 'gem') { const g = GEMS[u.spot = spot(u, GEMS.length)]; u.next = () => { u.dir = 4; u.work = 2.4; u.after = () => { u.load = 'crystal'; }; }; return send(u, 'gem', [g[0] + 1.7, g[1] - 0.7]); }
+    if (u.job === 'gas') { u.next = () => { u.inside = 1.5; u.after = () => { u.load = 'gas'; }; }; return send(u, 'gas', GAS); }
+    if (u.job === 'site') {
+      const s = SITES[u.site], list = s ? POSTS : DEPOTS, [x, y, dir] = list[u.spot = spot(u, list.length)];
+      u.next = () => { u.dir = dir; u.work = 3.5 + Math.random() * 2; };
+      return send(u, s ? 'site' : 'depot', s ? [s[0] + x, s[1] + y] : [x, y]);
+    }
+    u.next = () => { u.dir = 1 + (seed(u.id) % 3); u.rest = 1.5; };
+    send(u, 'door', wait(rank(u)));
+  }
+  function walk(u, x, y, go) {
+    const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy);
+    if (d <= go) { u.x = x; u.y = y; return true; }
+    u.x += (dx / d) * go; u.y += (dy / d) * go; u.walk += go; u.dir = face(dx, dy);
+    return false;
+  }
+  function step(u, dt) {
+    for (const k of ['work', 'inside', 'rest']) if (u[k] > 0) {
+      u[k] -= dt;
+      if (k === 'work' && Math.random() < 0.5) spark(u);
+      if (u[k] > 0) return;
+      const f = u.after; u.after = null; f?.();
+    }
+    if (!u.path.length) { const f = u.next; u.next = null; if (f) { f(); if (u.work > 0 || u.inside > 0 || u.rest > 0 || !units.has(u.id)) return; } return think(u); }
+    if (walk(u, ...u.path[0], 3.6 * dt)) u.path.shift();
+  }
+
+  // ---- the fight
+  const HP = { z: 9, y: 13, b: 110 }, FAST = { z: 5.2, y: 3.2, b: 2.2 };
+  const foe = (type, [x, y]) => foes.push({ type, x: x + near(1), y: y + near(0.8), hp: HP[type], walk: Math.random() * 9, dir: 4, bite: 0, wait: Math.random(), a: Math.random() * 6.28 });
+  const spark = (u) => { const a = (-u.dir * Math.PI) / 4; bits.push({ x: u.x + Math.cos(a) * 1.15, y: u.y + Math.sin(a) * 1.15, z: 1, vx: near(1.5), vy: near(1.5), vz: 1 + Math.random() * 3, t: 0.45, max: 0.45, c: u.place === 'gem' ? '#8fe2ff' : '#ffc14a', r: 3 }); };
+  const burst = (x, y, c, n, v, z = 0.6) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, f = v * (0.4 + Math.random() * 0.6); bits.push({ x, y, z, vx: Math.cos(a) * f, vy: Math.sin(a) * f, vz: Math.random() * v, t: 0.6, max: 0.6, c, r: 4 }); } };
+  const puff = (x, y, z, c, r = 8) => bits.push({ x, y, z, vx: 0.25, vy: 0.1, vz: 1.3, t: 2.6, max: 2.6, c, r, puff: true });
+  function boom(x, y, size) {
+    burst(x, y, '#ff9a2c', 26, 4 + size, 1); burst(x, y, '#ffe08a', 14, 3 + size, 1.6);
+    bits.push({ x, y, z: 0.8, vx: 0, vy: 0, vz: 0, t: 0.7, max: 0.7, c: '#ffb04a', r: 40 * size, flash: true });
+    for (let i = 0; i < 9; i++) puff(x + near(size * 0.7), y + near(size * 0.5), 0.6 + Math.random() * 2, '#2a221e', 20 + size * 5);
+  }
+  function fight(dt) {
+    const siege = phase === 'siege', prey = siege && PREY[fell.length];
+    for (const g of guards) {
+      const f = foes.reduce((b, x) => (far(g, x) < 9 && (!b || far(g, x) < far(g, b)) ? x : b), null);
+      g.fire = Math.max(0, g.fire - dt);
+      if (f) {
+        g.dir = face(f.x - g.x, f.y - g.y); g.busy = 0.3;
+        if (!g.fire) { g.fire = g.tank ? 1.1 : 0.17; g.kick = 0.08; const hit = g.tank ? 6 : 0.4; f.hp -= hit; shots.push({ a: g, b: { x: f.x + near(0.3), y: f.y + near(0.3) }, t: 0.1, big: g.tank }); if (g.tank) burst(f.x, f.y, '#ffb04a', 14, 4); }
+      } else if (g.busy > 0) g.busy -= dt;
+      else if (g.way?.length) { if (walk(g, ...g.way[0], 4.2 * dt)) g.way.shift(); } // out by the road, never through a building
+      else if (walk(g, g.px, g.py, 2.6 * dt)) { g.dir = g.rest ?? 2; if (Math.random() < dt * 0.08 && !g.tank) { g.px = g.home[0] + near(1.6); g.py = g.home[1] + near(0.5); g.rest = pick([1, 2, 2, 0]); } }
+      g.kick = Math.max(0, g.kick - dt);
+      if (siege && !foes.every((x) => far(g, x) > 1.9)) g.hp -= dt * (since > 12 ? 3 : 0.8);
+    }
+    for (const g of guards) if (g.hp <= 0) { burst(g.x, g.y, '#ff5a2c', 16, 3.4); stains.push({ x: g.x, y: g.y, t: 30, c: '#1a0e0a' }); }
+    guards = guards.filter((g) => g.hp > 0);
+    for (const f of foes) {
+      f.wait -= dt; f.bite = Math.max(0, f.bite - dt);
+      if (phase === 'fallen' || phase === 'rebuild') { // the winners stroll in the ruins; when the base comes back they go home
+        if (phase === 'rebuild') { if (walk(f, ...NEST, 9 * dt)) f.hp = 0; continue; }
+        if (f.wait > 0) continue;
+        f.to ||= [near(19), near(8.5) - 1]; if (walk(f, ...f.to, FAST[f.type] * 0.3 * dt)) { f.to = null; f.wait = 2 + Math.random() * 7; }
+        continue;
+      }
+      const reach = f.type === 'y' ? 5 : f.type === 'b' ? 2.4 : 1.3, g = guards.reduce((b, x) => (!b || far(f, x) < far(f, b) ? x : b), null);
+      const goal = g && (!prey || far(f, g) < 5) ? g : prey ? { x: prey[0] + Math.cos(f.a) * prey[2] * 0.95, y: prey[1] + Math.sin(f.a) * prey[2] * 0.8, wall: prey } : { x: f.x - 3, y: -11 };
+      if (far(f, goal) > (goal.wall ? 0.5 : reach)) { walk(f, goal.x, goal.y, FAST[f.type] * (siege ? 1.25 : 1) * dt); continue; }
+      const aim = goal.wall ? { x: prey[0], y: prey[1] } : goal; f.dir = face(aim.x - f.x, aim.y - f.y);
+      if (f.wait <= 0) { f.wait = 0.5 + Math.random() * 0.5; f.bite = 0.22; if (f.type === 'y') shots.push({ a: { x: f.x, y: f.y }, b: { x: aim.x, y: aim.y }, t: 0.45, max: 0.45, spit: true }); else burst((f.x + aim.x) / 2, (f.y + aim.y) / 2, '#ffb04a', 3, 2, 1); }
+    }
+    for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) { // nobody stands on anybody
+      const a = foes[i], b = foes[j], want = (a.type === 'b' ? 1.7 : 0.8) + (b.type === 'b' ? 1.7 : 0.8), dx = b.x - a.x || 0.01, dy = (b.y - a.y) * 1.5 || 0.01, d = Math.hypot(dx, dy);
+      if (d < want) { const k = ((want - d) / d) * Math.min(1, dt * 5) * 0.5; a.x -= dx * k; a.y -= dy * k * 0.7; b.x += dx * k; b.y += dy * k * 0.7; }
+    }
+    for (const f of foes) if (f.hp <= 0 && phase !== 'rebuild') { burst(f.x, f.y, '#a8e02a', f.type === 'b' ? 40 : 14, f.type === 'b' ? 5 : 3); stains.push({ x: f.x, y: f.y, t: 24, c: '#4d5a14', r: f.type === 'b' ? 2.4 : 1 }); }
+    foes = foes.filter((f) => f.hp > 0);
+    for (const s of shots) s.t -= dt;
+    shots = shots.filter((s) => s.t > 0);
+    for (const s of stains) s.t -= dt;
+    stains = stains.filter((s) => s.t > 0).slice(-40);
+  }
+  const LOST = () => PREY.map(([x, y]) => ({ x, y, r: 60, max: 60 })), all = () => fell.length === PREY.length;
+  /** A base already seen in ruins stays in ruins when the page is opened again. */
+  function remember(on) { try { if (on) localStorage.setItem('fell', Date.now()); else localStorage.removeItem('fell'); } catch { /* private window */ } }
+  const seenFallen = () => { try { return Date.now() - +localStorage.getItem('fell') < 864e5; } catch { return false; } };
+  /** Which moment of the story we are in, from what is true right now. */
+  function story(dt) {
+    const go = (p) => { phase = p; since = 0; mood(); };
+    const idle = WORLD.idle(); // true: nobody works. false: somebody does. null: we don't know, so the story waits
+    if (idle === null && phase === 'siege') return;
+    since += dt;
+    if (idle === false) quietFor = 0; else if (idle) quietFor += dt;
+    if (phase === 'calm' || phase === 'raid') {
+      if (idle && quietFor > 12) { get('ruins', 'ruins'); fell = []; return go('siege'); }
+      const t = trouble, n = t.small + t.spit + (t.big ? 1 : 0);
+      if (!n) { if (phase === 'raid' && !foes.length) go('calm'); return; }
+      if (!foes.length && (wave -= dt) < 0) { // a wave as big as the trouble
+        wave = n > 3 || t.big ? 26 : 45;
+        for (let i = 0; i < Math.min(8, 2 + t.small * 2); i++) foe('z', NEST);
+        for (let i = 0; i < Math.min(3, t.spit); i++) foe('y', NEST);
+        if (t.big) foe('b', NEST);
+        if (phase === 'calm') go('raid');
+      }
+    } else if (phase === 'siege') {
+      if (idle === false) return go(fell.length ? 'rebuild' : 'raid'); // nothing lost yet: the guards finish the job
+      if (foes.length < 26 && Math.random() < dt * 5) foe(Math.random() < 0.1 && foes.filter((f) => f.type === 'b').length < 3 ? 'b' : Math.random() < 0.25 ? 'y' : 'z', since < 5 ? NEST : pick(EDGES));
+      if (fell.length < PREY.length && since > 11 + fell.length * 2.7) {
+        const [x, y, size] = PREY[fell.length]; boom(x, y, size); fell.push({ x, y, r: 0, max: size * 1.5 });
+        if (fell.length === PREY.length) guards = [];
+      }
+      for (const f of fell) f.r = Math.min(f.max + (fell.length === PREY.length ? 40 : 3), f.r + dt * (fell.length === PREY.length ? 9 : 5));
+      if (fell.length === PREY.length && since > 11 + PREY.length * 2.7 + 4) { remember(true); foes = [...foes.filter((f) => f.type === 'b').slice(0, 2), ...foes.filter((f) => f.type !== 'b').slice(0, 11)]; go('fallen'); }
+    } else if (phase === 'fallen') {
+      if (idle === false) go('rebuild');
+      else if (foes.length < 11) foe(foes.some((f) => f.type === 'b') ? 'z' : 'b', [near(17), near(8)]);
+    } else if (phase === 'rebuild' && since > 6) { foes = []; fell = []; stains = []; wave = 15; go('calm'); }
+  }
+  function post() { // two guards, and one more for each agent at work
+    const t = trouble, n = phase === 'siege' || phase === 'fallen' ? 0 : phase === 'rebuild' ? 0 : Math.min(GUARD.length, 2 + [...units.values()].filter((u) => !u.leaving).length);
+    while (guards.filter((g) => !g.tank).length < n) { const h = GUARD.find((p) => !guards.some((g) => g.home === p)); guards.push({ x: calmNow() ? h[0] : DOOR[0], y: calmNow() ? h[1] : DOOR[1] - 1, way: calmNow() ? [] : [[-2.7, -3.6], [-2.4, -8.6 + near(0.3)]], px: h[0], py: h[1], home: h, dir: 2, walk: 0, fire: 0, kick: 0, busy: 0, hp: 3 }); }
+    if (n) while (guards.filter((g) => !g.tank).length > n) guards.splice(guards.findLastIndex((g) => !g.tank), 1);
+    const tank = guards.find((g) => g.tank), want = n && t.small + t.spit > 1 || (n && t.big);
+    if (want && !tank) guards.push({ tank: true, x: 4.6, y: -8.6, px: 12, py: -11.4, home: [12, -11.4], dir: 0, walk: 0, fire: 0, kick: 0, busy: 0, hp: 9, rest: 1 }); else if (!want && tank && !foes.length) guards = guards.filter((g) => !g.tank);
+  }
+  const calmNow = () => quiet() || !on;
+
+  // ---- drawing
+  const glows = {}, tints = {};
+  function glow(x, y, z, color, r, a) {
+    if (a <= 0 || r <= 0) return;
+    glows[color] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, '#fff'); f.addColorStop(0.18, color); f.addColorStop(1, color + '00'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return c; })();
+    const [u, v] = px(x, y, z);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, a);
+    ctx.drawImage(glows[color], u - r, v - r, 2 * r, 2 * r);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  /** The workers' blue paint, in the colour of a project: made once per colour, in the browser. */
+  function painted(color) {
+    if (!color) return img.units;
+    return tints[color] ||= (() => {
+      const c = document.createElement('canvas'); c.width = img.units.naturalWidth; c.height = img.units.naturalHeight;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img.units, 0, 0);
+      const im = g.getImageData(0, 0, c.width, c.height), d = im.data, [R, G, B] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255), top = Math.max(R, G, B);
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        const r = d[i], b = d[i + 2], v = Math.max(d[i + 1], b), blue = Math.min(1, Math.max(0, (b - r) / (b + 1) - 0.16) * 3.4);
+        if (blue) { const l = v * 1.25; d[i] += ((R / top) * l - r) * blue; d[i + 1] += ((G / top) * l - d[i + 1]) * blue; d[i + 2] += ((B / top) * l - b) * blue; }
+      }
+      g.putImageData(im, 0, 0); return c;
+    })();
+  }
+  function sprite(sheet, kind, col, u, alpha = 1) {
+    const [cols, size, z] = ARMY[kind], n = img[kind].naturalWidth / cols, [x, y] = px(u.x, u.y, z), w = size * S;
+    if (alpha < 1) ctx.globalAlpha = alpha;
+    ctx.drawImage(sheet, col * n, u.dir * n, n, n, x - w / 2, y - w / 2, w, w); ctx.globalAlpha = 1;
+  }
+  const shadow = (u, r) => { const [x, y] = px(u.x, u.y); ctx.fillStyle = '#0007'; ctx.beginPath(); ctx.ellipse(x + r * 0.2, y + 3, r, r * 0.42, 0, 0, 7); ctx.fill(); };
+  function label(text, x, y, color, sub, more) { // a name; for a building site, a second line and a bar
+    const f = Math.max(20, 11 / view.k);
+    ctx.font = `700 ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.textAlign = 'center';
+    const small = `600 ${f * 0.86}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`, main = ctx.font; let w = ctx.measureText(text).width;
+    if (sub) { ctx.font = small; w = Math.max(w, ctx.measureText(sub).width); ctx.font = main; }
+    w += f * 0.9; const under = sub ? f * 1.12 : 0, high = f * 1.45 + under + (more != null ? f * 0.5 : 0); y -= under;
+    ctx.fillStyle = '#070b0ed9'; ctx.fillRect(x - w / 2, y - f * 1.18, w, high); ctx.fillStyle = color; ctx.fillRect(x - w / 2, y - f * 1.18, f * 0.22, high);
+    ctx.fillStyle = '#f2f6f8'; ctx.fillText(text, x + f * 0.1, y);
+    if (sub) { ctx.font = small; ctx.fillStyle = '#c3ced4'; ctx.fillText(sub, x + f * 0.1, y += under); }
+    if (more != null) { ctx.fillStyle = '#26323a'; ctx.fillRect(x - w / 2 + f * 0.5, y + f * 0.34, w - f * 0.8, f * 0.3); ctx.fillStyle = color; ctx.fillRect(x - w / 2 + f * 0.5, y + f * 0.34, ((w - f * 0.8) * more) / 100, f * 0.3); }
+  }
+  const veil = document.createElement('canvas'); veil.width = W / 2; veil.height = H / 2;
+  function cover() { // the ruins, uncovered around each building that fell
+    if (!ready('ruins')) return;
+    const left = phase === 'rebuild' ? Math.max(0, 1 - since / 4.5) : 1; // what is rebuilt comes back little by little
+    if (phase === 'fallen' || all()) { ctx.globalAlpha = phase === 'siege' ? 1 : left; if (phase !== 'siege' || fell.every((f) => f.r > 38)) { ctx.drawImage(img.ruins, 0, 0, W, H); ctx.globalAlpha = 1; return; } ctx.globalAlpha = 1; }
+    if (!fell.length) return;
+    const g = veil.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+    for (const f of fell) { const [x, y] = px(f.x, f.y, 0.8), r = Math.max(1, f.r * S) / 2, c = g.createRadialGradient(x / 2, y / 2, r * 0.55, x / 2, y / 2, r); c.addColorStop(0, '#000'); c.addColorStop(1, '#0000'); g.fillStyle = c; g.fillRect(x / 2 - r, y / 2 - r, 2 * r, 2 * r); }
+    g.globalCompositeOperation = 'source-in'; g.drawImage(img.ruins, 0, 0, W / 2, H / 2);
+    ctx.globalAlpha = left; ctx.drawImage(veil, 0, 0, W, H); ctx.globalAlpha = 1;
+  }
+  function draw() {
+    const wide = canvas.clientWidth, high = canvas.clientHeight, ratio = Math.min(2, devicePixelRatio || 1);
+    if (!wide || !ready('map') || !ready('units')) return;
+    if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
+    const k = Math.max(wide / W, high / H), still = quiet(), alive = phase !== 'fallen', broken = (x, y) => phase === 'fallen' || (!(phase === 'rebuild' && since > 3) && fell.some((f) => Math.hypot(f.x - x, f.y - y) < f.r));
+    view = { k, dx: (wide - W * k) / 2, dy: (high - H * k) / 2 };
+    ctx.setTransform(k * ratio, 0, 0, k * ratio, view.dx * ratio, view.dy * ratio);
+    if (alive || !ready('ruins')) ctx.drawImage(img.map, 0, 0, W, H);
+    if (alive) {
+      sites.forEach((s, i) => { const n = 's' + s.stage; if (s.stage && !(s.lift > 0) && ready(n)) ctx.drawImage(img[n], 25 + i * 350, 0, 350, 360, 985 + i * 350, 440, 350, 360); });
+    }
+    for (const s of stains) { const [x, y] = px(s.x, s.y), r = 34 * (s.r || 1); ctx.globalAlpha = Math.min(0.6, s.t / 12); ctx.fillStyle = s.c; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+    cover();
+    // lamps, beacons, steam, fires
+    const slow = still ? 0.6 : 0.5 + 0.5 * Math.sin(clock * 2.4), lamp = (x, y, c, a) => !broken(x, y) && glow(x, y, 1.8, c, 40, a);
+    for (const [x, y] of LAMPS) lamp(x, y, '#ff9a2c', 0.55 + 0.12 * slow);
+    for (const [x, y] of BLUE) lamp(x, y, '#35b6ff', 0.6);
+    for (const [i, [x, y]] of GEMS.entries()) glow(x, y, 0.9, '#35b6ff', 62, 0.2 + (still ? 0 : 0.14 * Math.sin(clock * 1.7 + i)));
+    if (!broken(-5, 4)) { glow(-7.4, 5, 5.55, '#ff3a20', 26, still || clock % 1.6 < 0.25 ? 1 : 0.1); glow(DOOR[0], DOOR[1] + 1.9, 1.3, '#ff9a2c', 60, 0.35 + 0.15 * slow); }
+    glow(...NEST, 0.4, '#a8e02a', 70, 0.25 + 0.2 * slow);
+    sites.forEach((s, i) => { const [x, y] = SITES[i]; if (!broken(x, y)) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) glow(x + a * 2.9, y + b * 2.25, 0.7, s.color, s.stage ? 32 : 18, !s.stage || still ? 0.6 : (clock * 1.5 + a + b) % 2 < 1 ? 1 : 0.25); });
+    const burning = phase === 'fallen' ? PREY : fell;
+    for (const [i, f] of burning.entries()) { const [x, y] = f.x == null ? f : [f.x, f.y]; for (const [a, b] of [[-0.9, 0.3], [0.8, -0.4]]) glow(x + a, y + b, 0.7, '#ff6a1c', 46 + (still ? 0 : 16 * Math.sin(clock * 9 + i * 2 + a)), 0.5); if (!still && Math.random() < 0.05) puff(x + near(1), y, 1, '#1d1815', 16); }
+    if (!still && phase === 'siege' && PREY[fell.length] && since > 8 && Math.random() < 0.3) { const [x, y, r] = PREY[fell.length]; puff(x + near(r * 0.5), y, 1.5, '#2a221e', 14); burst(x + near(r * 0.6), y + near(r * 0.4), '#ff9a2c', 2, 2, 1.4); }
+    // everybody, from the back to the front
+    const parked = garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1], dir: 1, pad: true })).filter((u) => !broken(u.x, u.y));
+    const all = [...(alive ? units.values() : []), ...parked, ...guards, ...foes].sort((a, b) => b.y - a.y);
+    for (const u of all) {
+      if (u.inside > 0) continue;
+      if (u.type) { // the swarm
+        if (!ready(u.type)) continue;
+        const n = ARMY[u.type][0]; shadow(u, u.type === 'b' ? 90 : 42);
+        sprite(img[u.type], u.type, u.bite > 0 && u.type !== 'z' ? n - 1 : Math.floor(u.walk * (u.type === 'b' ? 1.6 : 2.6)) % (u.type === 'z' ? 4 : n - 1), u); continue;
+      }
+      if (u.home) { // the guards
+        const kind = u.tank ? 'k' : 'm'; if (!ready(kind)) continue;
+        shadow(u, u.tank ? 74 : 36); sprite(img[kind], kind, u.tank ? +(u.kick > 0) : u.busy > 0 ? 4 + +(u.kick > 0) : Math.floor(u.walk * 2.2) % 4, u);
+        if (u.kick > 0) { const a = (-u.dir * Math.PI) / 4, r = u.tank ? 2.2 : 1.35; glow(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 1.05, '#ffd24a', u.tank ? 70 : 34, 0.95); } continue;
+      }
+      const [gx, gy] = px(u.x, u.y); shadow(u, 40);
+      if (u.id === chosen || u.color) { ctx.strokeStyle = u.id === chosen ? '#ffffff' : u.color; ctx.lineWidth = u.id === chosen ? 6 : 4; ctx.beginPath(); ctx.ellipse(gx, gy, 46, 25, 0, 0, 7); ctx.stroke(); }
+      sprite(painted(u.color), 'units', u.work > 0 ? 12 + (Math.floor(clock * 5) % 2) : { '': 0, crystal: 4, gas: 8 }[u.load || ''] + (u.path?.length ? Math.floor(u.walk * 2.2) % 4 : 0), u, u.pad ? 0.72 : 1);
+      if (u.work > 0) { const a = (-u.dir * Math.PI) / 4; glow(u.x + Math.cos(a) * 1.2, u.y + Math.sin(a) * 1.2, 0.95, u.place === 'gem' ? '#35b6ff' : '#ffb52a', still ? 40 : 30 + Math.random() * 22, 0.75); }
+      for (let i = 0; i < Math.min(4, u.helpers || 0); i++) { const a = clock * 1.6 + (i * 6.28) / Math.min(4, u.helpers), [x, y] = px(u.x + Math.cos(a) * 1.7, u.y + Math.sin(a) * 1.7, 2.4 + 0.15 * Math.sin(clock * 3 + i)); if (ready('drone')) ctx.drawImage(img.drone, x - 48, y - 48, 96, 96); }
+    }
+    sites.forEach((s, i) => { // finished: its building leaves
+      if (!(s.lift > 0) || !ready('fly')) return;
+      const t = 6 - s.lift, up = 14 * t * t, [x, y] = SITES[i];
+      for (const a of [-2, 0, 2]) glow(x + a, y - 0.4, up / (S * COS) + 0.3, '#ff9a2c', 60 + Math.random() * 30, 0.9);
+      ctx.drawImage(img.fly, 25 + i * 350, 0, 350, 360, 985 + i * 350, 440 - up, 350, 360);
+      if (Math.random() < 0.7) puff(x + near(2.5), y - 0.8, 0.2, '#c9a98a');
+    });
+    if (!still && alive && Math.random() < 0.12 && !broken(10.5, 6.2)) puff(pick([8.95, 9.9]), 6.9, 3.7, '#9fc98a');
+    for (const s of shots) {
+      const [x1, y1] = px(s.a.x, s.a.y, 1), [x2, y2] = px(s.b.x, s.b.y, 0.6);
+      if (s.spit) { const t = 1 - s.t / s.max; glow(s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, 1.2 + Math.sin(t * 3.14) * 1.4, '#a8e02a', 26, 1); continue; }
+      ctx.strokeStyle = s.big ? '#ffd9a0' : '#ffe06a'; ctx.lineWidth = s.big ? 6 : 3; ctx.globalAlpha = 0.85; ctx.setLineDash(s.big ? [] : [22, 26]); ctx.lineDashOffset = Math.random() * 40; ctx.beginPath(); ctx.moveTo(x1 + (x2 - x1) * 0.12, y1 + (y2 - y1) * 0.12); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    bits = bits.filter((b) => b.t > 0).slice(-420);
+    for (const b of bits) {
+      const [x, y] = px(b.x, b.y, b.z), a = b.t / b.max;
+      if (b.puff) { ctx.globalAlpha = a * 0.34; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(x, y, b.r + (1 - a) * 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } else glow(b.x, b.y, b.z, b.c, b.flash ? b.r * (1.6 - a * 0.6) : b.r * 3, a);
+    }
+    // names last, short, always readable
+    if (alive && phase !== 'rebuild') {
+      const taken = [], put = (text, x, y, c, sub, more) => { for (let i = 0; i < 6 && taken.some(([a, b]) => Math.abs(a - x) < 120 && Math.abs(b - y) < 38); i++) y -= 40; taken.push([x, y]); label(text, x, y, c, sub, more); };
+      sites.forEach((s, i) => { if (broken(...SITES[i])) return; const [x, y] = px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4); put(s.lift > 0 ? WORLD.words.done : s.tag, x, y, s.stage || s.lift > 0 ? s.color : '#6d7c85', s.lift > 0 ? '' : [s.team, s.pct == null ? '' : `${s.pct} %`, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · '), s.lift > 0 || s.pct == null ? null : s.pct); });
+      for (const u of units.values()) if (!(u.inside > 0)) { const [x, y] = px(u.x, u.y, 2.75); put(u.tag, x, y, u.color || '#9fb0ba'); }
+    }
+    if (phase === 'siege' || (trouble.big && phase === 'raid')) { ctx.fillStyle = `rgba(255,50,20,${0.04 + 0.05 * slow})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // ---- time
+  function tick(dt) {
+    clock += dt; story(dt); post();
+    for (const u of [...units.values()]) step(u, dt);
+    fight(dt);
+    for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (!b.puff && !b.flash) b.vz -= 7 * dt; }
+    for (const s of sites) if (s.lift > 0) s.lift -= dt;
+  }
+  /** Work mode: nothing moves. One picture that tells the truth, and that changes only when the truth does. */
+  function still() {
+    const idle = WORLD.idle(), t = trouble, n = t.small + t.spit + (t.big ? 1 : 0), here = [...units.values()].filter((u) => !u.leaving);
+    if (idle) quietFor = Math.max(quietFor, since0 ? (Date.now() - since0) / 1000 : 0);
+    const lost = idle === null ? phase === 'fallen' : idle && (phase === 'fallen' || quietFor > 12);
+    const now = JSON.stringify([lost, t, here.map((u) => [u.id, u.job, u.site, u.color]), sites.length]);
+    if (now !== still0) {
+      still0 = now; bits = []; shots = []; stains = []; foes = []; fell = lost ? LOST() : []; phase = lost ? 'fallen' : n ? 'raid' : 'calm';
+      if (lost) { get('ruins', 'ruins'); remember(true); }
+      units = new Map(here.map((u) => [u.id, u]));
+      for (const u of here) { // each one at its post, by its rank among those who do the same
+        const k = rank(u), s = u.job === 'site' && SITES[u.site], [x, y, dir] = u.job === 'gem' ? [GEMS[k % 6][0] + 1.7 + Math.floor(k / 6) * 1.7, GEMS[k % 6][1] - 0.7, 4] : u.job === 'gas' ? [GAS[0] - 0.4 - k * 1.7, GAS[1] - 1.5, 6]
+          : s ? [s[0] + POSTS[k % 4][0], s[1] + POSTS[k % 4][1] - Math.floor(k / 4) * 1.5, POSTS[k % 4][2]] : u.job === 'site' ? [DEPOTS[k % 2][0] - Math.floor(k / 2) * 1.7, DEPOTS[k % 2][1], 6] : [...wait(k), 2];
+        Object.assign(u, { x, y, dir, path: [], next: null, after: null, load: u.job === 'gas' ? 'gas' : '', inside: 0, rest: 0, work: u.job === 'gem' || u.job === 'site' ? 1 : 0, spot: k % 4, place: u.job === 'site' ? (s ? 'site' : 'depot') : u.job, at: [x, y] });
+      }
+      guards = []; post(); for (const g of guards) { [g.x, g.y] = g.home; g.dir = g.tank ? 0 : 1; g.way = []; }
+      const put = (type, x, y, dir) => { foe(type, [x, y]); Object.assign(foes.at(-1), { x, y, dir }); };
+      if (lost) for (let i = 0; i < 11; i++) put(i ? 'z' : 'b', ((i * 7) % 36) - 18, ((i * 5) % 15) - 9, i % 8); else for (let i = 0; i < Math.min(5, n * 2); i++) put(i < t.spit ? 'y' : 'z', 20.4 - (i % 3) * 2.4 - (i > 2 ? 1.2 : 0), i > 2 ? -8.4 : -12.3, 5);
+      mood();
+    }
+    draw(); speak(performance.now());
+  }
+  function loop(now) {
+    if (!canvas.isConnected) { if (++away > 60) { on = false; last = 0; return; } } else away = 0; // the page may put it back a moment later
+    if (quiet()) { on = false; last = 0; return; } // work mode
+    requestAnimationFrame(loop);
+    if (document.hidden || !visible || !canvas.isConnected) { last = now; return; }
+    if (now - drawn < 38) return; // about 25 pictures a second: enough, and light
+    const dt = Math.min(0.12, (now - (last || now)) / 1000); last = drawn = now;
+    tick(dt); draw(); speak(now);
+  }
+  const wake = () => { if (quiet()) return still(); still0 = ''; if (!on) { on = true; away = 0; requestAnimationFrame(loop); } };
+
+  // ---- the operator: one true sentence at a time, and the whole report beside her
+  function mood() { if (el) { el.dataset.phase = phase; tell(true); } }
+  /** Fresh sentences. She goes on where she was, unless the moment changed (restart). */
+  function tell(restart) {
+    const l = WORLD.lines(phase, chosen), key = (x) => x && (x[2] || x[0]), cur = lines[line % (lines.length || 1)], at = l.findIndex((x) => key(x) === key(cur)), whole = cur && typed >= cur[0].length;
+    lines = l;
+    if (restart || at < 0) { if (restart || line >= l.length) line = 0; if (l[line][0] !== cur?.[0]) { typed = 0; lineAt = performance.now(); } }
+    else { line = at; if (whole) typed = l[at][0].length; else l[at] = cur; } // she finishes her sentence first
+    el.querySelector('.status').textContent = WORLD.idle() === null ? WORLD.words.wait : WORLD.words[phase];
+    el.querySelector('.report').replaceChildren(...WORLD.report(phase, chosen, choose));
+  }
+  function speak(now) {
+    if (!lines.length) return;
+    const text = lines[line % lines.length][0];
+    if (!quiet() && !chosen && now - lineAt > 8000 + text.length * 25) { line++; typed = 0; lineAt = now; return; }
+    if (typed < text.length || talk.textContent !== text.slice(0, typed)) { typed = quiet() ? text.length : Math.min(text.length, typed + 2); talk.textContent = text.slice(0, typed); }
+    el.querySelector('.bot').classList.toggle('talks', typed < text.length);
+  }
+  function choose(id) { chosen = chosen === id ? '' : id; look(); tell(true); if (quiet()) { speak(0); draw(); } }
+
+  // ---- the panel around it
+  function build() {
+    canvas = h('canvas', { role: 'img', 'aria-label': WORLD.words.alt });
+    ctx = canvas.getContext('2d');
+    ground = h('div', { class: 'ground' }, canvas);
+    talk = h('p', { class: 'talk' });
+    el = h('section', { class: 'card base' }, h('div', { class: 'plate' }, h('h3', {}, WORLD.words.title), h('div', { class: 'res' })), ground,
+      h('div', { class: 'hud' }, h('button', { class: 'radio', title: WORLD.words.go, onclick: () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()) }, h('span', { class: 'portrait' }, art(BOT)), h('span', { class: 'grow' }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk)), h('div', { class: 'report' })));
+    canvas.addEventListener('click', (e) => {
+      const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 }))];
+      const hit = all.map((u) => { const [x, y] = px(u.x, u.y, 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id]; }).sort((a, c) => a[0] - c[0])[0];
+      choose(hit && hit[0] < 44 ? hit[1] : chosen);
+    });
+    new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas);
+  }
+  /** On a phone the base is wider than the screen: bring the chosen one into view. */
+  function look() {
+    const p = chosen.startsWith('pad:') ? PADS[garage.findIndex((t) => 'pad:' + t.key === chosen)] : chosen.startsWith('site') ? SITES[+chosen.slice(4)] : null, u = units.get(chosen) || (p && { x: p[0], y: p[1] });
+    if (u) ground.scrollTo({ left: view.dx + px(u.x, u.y)[0] * view.k - ground.clientWidth / 2, behavior: quiet() ? 'auto' : 'smooth' });
+  }
+  /** New data: who came, who left, what is being built. */
+  function update() {
+    if (!el || !WORLD.ready()) return;
+    trouble = WORLD.threats(); garage = WORLD.parked();
+    if (chosen.startsWith('pad:') && !garage.some((t) => 'pad:' + t.key === chosen)) chosen = '';
+    el.querySelector('.res').replaceChildren(...WORLD.resources());
+    const idle = WORLD.idle();
+    since0 = idle ? since0 || Date.now() : 0; if (idle === false) quietFor = 0;
+    if (idle === null) { if (!told) sites = WORLD.sites().map((s) => ({ ...s, stage: 0, lift: 0 })); return tell(); } // no news: everything stays as it was
+    if (!told && idle && seenFallen()) { get('ruins', 'ruins'); phase = 'fallen'; fell = LOST(); mood(); } // already seen: straight to the ruins
+    if (!idle) remember(false);
+    told = true;
+    const here = new Set();
+    for (const a of WORLD.agents()) {
+      here.add(a.id);
+      const u = units.get(a.id) || { id: a.id, x: DOOR[0], y: DOOR[1] + 0.9, dir: 2, load: '', place: 'door', path: [], walk: 0, spot: seed(a.id) % 4, lane: ((seed(a.id) % 7) - 3) * 0.22, at: SITES[0] };
+      if (u.leaving || (u.job && (u.job !== a.job || u.site !== a.site) && !u.load && u.place === 'door')) { u.path = []; u.next = null; u.rest = 0; } // back already, or something else to do
+      Object.assign(u, a, { leaving: false }); units.set(a.id, u);
+    }
+    for (const u of units.values()) if (!here.has(u.id)) u.leaving = true;
+    const was = sites;
+    sites = WORLD.sites().map((s, i) => {
+      const old = was[i] || {}, stage = s.pct != null ? (s.pct < 25 ? 1 : s.pct < 60 ? 2 : s.pct < 95 ? 3 : 4) : s.title ? 2 : s.busy ? 1 : 0;
+      return { ...s, stage, lift: old.title && old.pct >= 90 && old.title !== s.title && !s.titles.includes(old.title) && !quiet() ? 6 : old.lift || 0 }; // done: gone from the list, not just overtaken by another one
+    });
+    if (chosen && !here.has(chosen) && !/^(pad:|site)/.test(chosen)) chosen = '';
+    tell();
+  }
+  return {
+    view() { load(); setTimeout(() => get('ruins', 'ruins'), 8000); if (!el) { build(); mood(); } update(); const at = ground.scrollLeft; queueMicrotask(() => { ground.scrollLeft = at || (ground.scrollWidth - ground.clientWidth) * 0.5; wake(); }); return el; },
+    update() { if (el?.isConnected) { update(); wake(); } },
+    wake() { if (el?.isConnected) wake(); },
+    run(seconds, step = 0.05) { for (let t = 0; t < seconds - 1e-6; t += step) tick(step); draw(); return this.now(); }, // for the tests: lets time go by at once
+    now: () => ({ phase, since, units: units.size, guards: guards.length, foes: foes.length, fell: fell.length, sites: sites.map((s) => [s.tag, s.stage]), on }),
+  };
+})();
