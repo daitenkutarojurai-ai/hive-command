@@ -19,6 +19,8 @@ CARDS = [{"id": "coupon", "kind": "alert", "project": "orbit", "title": "Checkou
 GARAGE = [{"name": "Weekly report", "when": "Mondays, 08:00"}, {"name": "Backup check", "when": "every night, 02:00"}, {"name": "Broken links", "when": "Sundays, 10:00"},
           {"name": "Dependency updates", "when": "Fridays, 14:00"}, {"name": "Uptime digest", "when": "every day, 07:00"}]
 
+TROPHIES = [{"title": "Rain radar launch video", "project": "fern", "count": 612000, "unit": "views"}, {"title": "Orbit Shop 2.0", "project": "orbit", "count": 74000, "unit": "downloads"}]
+
 
 def state():
     t = (time.time() - START) % ROUND
@@ -32,4 +34,4 @@ def state():
     up = lambda a, b, s: min(100, int(a + (b - a) * t / s))
     builds = [{"project": "orbit", "title": "Orbit Shop 3.0", "goals": ["Three plans instead of five", "Checkout in two steps", "48 tests pass", "Online"], "pct": up(56, 100, 120)}, {"project": "tidal", "title": "Offline notes", "goals": ["Works without a network", "Nothing lost when two people write", "Online"], "pct": up(28, 74, ROUND)}, {"project": "fern", "title": "Radar map tiles", "pct": up(4, 48, ROUND)}]
     cpu = 94 if 95 < t < 130 else 12 if not working else 58 + int(t / 4) % 9
-    return {"demo": True, "projects": PROJECTS, "agents": crew, "builds": [b for b in builds if b["pct"] < 100], "cards": CARDS if t > 35 else CARDS[1:], "machine": {"cpu": cpu, "ram": 61}, "garage": GARAGE}
+    return {"demo": True, "projects": PROJECTS, "agents": crew, "builds": [b for b in builds if b["pct"] < 100], "cards": CARDS if t > 35 else CARDS[1:], "machine": {"cpu": cpu, "ram": 61}, "garage": GARAGE, "trophies": TROPHIES}

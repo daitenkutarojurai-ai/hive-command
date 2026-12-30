@@ -22,17 +22,40 @@ const WORLD = (() => {
     for (const a of data.agents) count[a.project] = (count[a.project] || 0) + 1;
     return data.agents.map((a) => {
       const p = project(a.project), n = (nth[a.project] = (nth[a.project] || 0) + 1), base = p?.tag || 'Agent';
-      return { id: a.id, tag: count[a.project] > 1 ? `${base} ${n}` : base, color: p?.color || '', job: JOBS[a.job]?.[1] || 'door', site: on.indexOf(p), helpers: a.helpers, project: a.project, name: a.name, what: a.what ? short(a.what, 44) : '', does: (JOBS[a.job]?.[0] || 'works') + (a.what ? ` (${short(a.what, 70)})` : ''), min: a.min };
+      return { id: a.id, soul: QUEST.soul(a.name), tag: count[a.project] > 1 ? `${base} ${n}` : base, color: p?.color || '', job: JOBS[a.job]?.[1] || 'door', site: on.indexOf(p), helpers: a.helpers, project: a.project, name: a.name, what: a.what ? short(a.what, 44) : '', does: (JOBS[a.job]?.[0] || 'works') + (a.what ? ` (${short(a.what, 70)})` : ''), min: a.min };
     });
   }
   const builds = () => (fresh() ? data.builds : []), alerts = () => (data?.cards || []).filter((c) => c.kind === 'alert');
   const threats = () => ({ small: Math.min(6, alerts().length * 2), spit: Math.min(2, alerts().length), big: fresh() && data.machine.cpu >= 90 });
   const parked = () => (data?.garage || []).slice(0, 6).map((g) => ({ ...g, key: `${g.name} ${g.when}` }));
   const sites = () => onPlots().map((p) => { const all = builds().filter((x) => x.project === p.id).sort((x, y) => (y.pct ?? -1) - (x.pct ?? -1)), b = all[0], n = agents().filter((a) => a.project === p.id).length; return { key: p.id, tag: p.name.toUpperCase().slice(0, 18), color: p.color, title: b?.title || '', titles: all.map((x) => x.title), pct: b?.pct ?? null, more: Math.max(0, all.length - 1), busy: n > 0, team: n ? plural(n, 'agent') : '' }; });
+  /** The statues: what went really well, from "trophies" in config.json. 50,000: bronze. 500,000: gold. A million: white gold. */
+  const statues = () => (data?.trophies || []).filter((x) => x.count >= 5e4).sort((a, b) => b.count - a.count).slice(0, 3).map((x) => ({ id: x.title, title: short(x.title, 50), views: x.count, unit: x.unit || 'views', rank: x.count >= 1e6 ? 3 : x.count >= 5e5 ? 2 : 1, project: project(x.project)?.name || '', color: project(x.project)?.color || '#9fb0ba' }));
+  // ---- the expedition (trek.js): where it goes, what it meets. Each project has its own land
+  const landOf = (id) => { const n = data.projects.findIndex((p) => p.id === id); return n < 0 ? 3 : n % 4; };
+  function quest() {
+    const one = (key, title, p, pct) => ({ key, title: short(title, 40), project: p || '', land: landOf(p), color: project(p)?.color || '#c9d6de', pct }), made = builds().filter((b) => b.title), team = agents();
+    const goals = made.map((b) => one(`b:${b.project}:${b.title}`, b.title, b.project, b.pct ?? null)).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1)), top = statues()[0];
+    for (const a of team) if (!goals.some((g) => g.project === (a.project || ''))) goals.push(one('a:' + a.id, a.name, a.project, null));
+    return { ready: fresh(), idle: fresh() && !data.agents.length, goals, agents: team.length, machines: 0, alerts: alerts().length, waiting: (data?.cards || []).filter((c) => c.kind !== 'alert').length, best: top && { title: top.title, views: `${top.views.toLocaleString('en')} ${top.unit}` },
+      nests: made.filter((b) => b.pct != null).map((b) => ({ id: `${b.project}:${b.title}`, name: short(b.title, 40), pct: b.pct })), over: (g) => g.key.startsWith('b:') && g.pct >= 90 };
+  }
+  /** The journal of the expedition. */
+  function diary() {
+    const m = TREK.memo, f = quest(), n = m.ep, stat = (v, t) => h('div', {}, h('b', {}, v), h('span', {}, t)), box = h('dialog', { class: 'sheet', 'aria-label': 'Journal of the expedition' }), shut = () => box.close();
+    box.append(h('h2', {}, 'Journal of the expedition'), h('p', { class: 'dim' }, 'Ember, Kit, Vasco, Doc and Tiny walk towards what is really being built. A nest is a build: its life goes down as the build goes up.'),
+      h('div', { class: 'miles' }, stat(QUEST.words.km(m.km), 'walked'), stat(m.kills.toLocaleString('en'), 'creatures beaten'), stat(m.fell, 'nests destroyed'), stat(`${Math.min(n, QUEST.episodes.length)} / ${QUEST.episodes.length}`, 'episodes')),
+      ...m.log.slice(0, 8).map(([at, t]) => h('p', { class: 'step' }, h('small', {}, new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })), ' ', t)),
+      ...QUEST.episodes.map(([title, , say], i) => (i >= n ? h('p', { class: 'dim' }, `${i + 1}. …`) : h('details', { open: i === n - 1 }, h('summary', {}, `${i + 1}. ${title}`), (say({ ...f, ...(f.goals[0] || { title: '…' }) }) || []).map(([w, text]) => h('p', {}, h('b', {}, QUEST.names[w]), ' ', text))))),
+      h('p', { class: 'two' }, n >= QUEST.episodes.length ? h('button', { onclick: () => { TREK.again(); shut(); } }, 'Start again') : null, h('button', { onclick: shut }, 'Close')));
+    box.addEventListener('close', () => box.remove()); box.addEventListener('click', (e) => e.target === box && shut()); document.body.append(box); box.showModal();
+  }
   const speech = (a) => `${a.tag}${a.project ? ', for ' + project(a.project).name : ''}: “${a.name}”. It ${a.does}${a.helpers ? `, with ${plural(a.helpers, 'helper')}` : ''}${a.min ? `, for ${a.min} min` : ''}.`;
   function about(id) {
     const a = agents().find((x) => x.id === id);
-    if (a) return speech(a);
+    if (a) return `${speech(a)} They say that ${a.soul.first} ${a.soul.is}.`;
+    if (id.startsWith('guest:')) return QUEST.about({ key: id.slice(6) });
+    if (id.startsWith('statue:')) { const x = statues().find((y) => 'statue:' + y.id === id); return x && QUEST.statue.about(x); }
     if (id.startsWith('pad:')) { const t = parked().find((g) => 'pad:' + g.key === id); return t && `${t.name}. Waiting in the garage: ${t.when}.`; }
     const s = sites()[+id.slice(4)], team = agents().filter((x) => x.project === s?.key), b = builds().filter((x) => x.project === s?.key);
     return s && `${project(s.key).name}. ${b.length ? b.map((x) => `“${x.title}” is ${x.pct == null ? 'being built' : `at ${x.pct} %`}`).join(', ') + '. ' : 'Nothing is being built. '}${team.length ? `${plural(team.length, 'agent')} on site.` : 'Nobody on site.'}`;
@@ -94,6 +117,7 @@ const WORLD = (() => {
         a.length ? null : line('var(--bad)', 'Agents', 'none at work'),
         bad.length ? line('var(--bad)', plural(bad.length, 'alert'), bad[0].title) : line('var(--good)', 'Threats', 'none'),
         line('#c9d6de', 'Story', STORY.mark(), () => { STORY.next(); BASE.tale(); }),
+        line('#ffb52a', QUEST.words.trek, QUEST.words.mark(TREK.memo.ep), () => diary()),
         squad?.any ? line('#8fe6ff', 'Squad', { ready: 'ready, tap to send it out', out: `leaves for ${squad.title}`, away: `on a mission: ${squad.title}`, back: `back from ${squad.title}` }[squad.state], squad.go) : null,
         parked().length ? line('#6d7c85', 'Garage', `${parked()[0].name}, ${parked()[0].when}`) : null].filter(Boolean))];
   }
@@ -115,7 +139,7 @@ const WORLD = (() => {
       ...agents().map((a) => one('a:' + a.id, a.name, a.project, `A squad leaves to help ${a.tag}: “${short(a.name, 60)}”.`, `The squad is back. ${a.tag} is still at work: “${short(a.name, 60)}”.`, `${a.tag} is holding on.`, `The squad is back: ${a.tag} has finished.`))];
   }
   /** Small talk on the base: short exchanges, by kind. What is said about the work is true; the rest is only soldiers' humour. Who speaks: see cast() in base.js. */
-  function chats({ phase, foes, night }) {
+  function chats({ phase, foes, night, guests: here = [], statues: stone = [] }) {
     const g = 'guard', g2 = 'guard2', bug = 'bug', bug2 = 'bug2';
     if (phase === 'siege') return [[[[bug, 'Skreee!']], [[bug, 'Nobody at work?'], [bug2, 'Then we help ourselves.']]], [[[g, 'There are too many!'], [g2, 'Hold the line!']], [[g, 'We need an agent. Now!']]]];
     if (phase === 'fallen') return [[[[bug, 'Quiet here.'], [bug2, 'Too quiet.']], [[bug, 'Nobody is working.'], [bug2, 'This is our home now.']], [[bug, 'Did you eat the antenna?'], [bug2, 'Only a bite.']], [[bug, 'What if they come back?'], [bug2, 'Skrrr…']]]];
@@ -139,6 +163,9 @@ const WORLD = (() => {
       if (foes) toil.push([[x.id, 'They are shooting over there!'], [mate, 'Head down and keep working.']], [[x.id, 'I am no soldier.'], [g, 'Stay behind us.']]);
       out.push(toil, toil);
     });
+    out.push(...QUEST.talk(a, foes), ...stone.map((x) => QUEST.statue.chat(x))); // each agent in character, then the guests with whoever is there
+    const c = { here: here.map((x) => x.key), agent: a.length ? { ...pickOne(a) } : null, best: quest().best, foes }; if (c.agent) c.agent.name = short(c.agent.name, 42);
+    for (const x of here) { const l = QUEST.guest(x.key, c); out.push(l, l, l); }
     const made = builds().filter((b) => b.pct != null).slice(0, 3).map((b) => [[g, `How is “${short(b.title, 34)}” going?`], [a.find((y) => y.project === b.project)?.id || g2, b.pct >= 90 ? `${b.pct} %. Almost there.` : `${b.pct} %. ${b.pct < 40 ? 'Pouring the concrete.' : 'Going up.'}`]]);
     if (made.length) out.push(made);
     if (wait.length) out.push(wait.slice(0, 3).map((t) => [['pad:' + t.key, `My next trip: ${t.when}.`], [g, pickOne(['Engine off until then.', 'Be on time.', 'Noted.'])]]));
@@ -155,8 +182,8 @@ const WORLD = (() => {
     return [ram == null ? '' : one(GEM, `${100 - ram} %`, tone(ram, 75, 89), 'Crystals: the memory still free'), cpu == null ? '' : one(GAS, `${100 - cpu} %`, tone(cpu, 75, 89), 'Gas: the computing power still free'), one(DEPOT, `${data.agents.length}/12`, 'good', 'Supply: your agents at work')];
   }
   return {
-    words: { title: 'Live base', operator: 'Operator', go: 'Next message', alt: 'The base: your agents gather, build and defend', done: 'Done!', out: 'leaving on a mission', back: 'back from a mission', calm: 'base safe', raid: 'under attack', siege: 'base overrun', fallen: 'base destroyed', rebuild: 'rebuilding', wait: 'connecting…' },
-    ready: () => !!data, agents, sites, threats, parked, missions, facts, names: STORY.names, tale: STORY.tale, told: STORY.told, felt: STORY.felt, flight: STORY.flight, poke: STORY.poke, lines, chats, report, resources,
+    words: { agent: 'Agent', title: 'Live base', operator: 'Operator', go: 'Next message', alt: 'The base: your agents gather, build and defend', done: 'Done!', out: 'leaving on a mission', back: 'back from a mission', calm: 'base safe', raid: 'under attack', siege: 'base overrun', fallen: 'base destroyed', rebuild: 'rebuilding', wait: 'connecting…' },
+    ready: () => !!data, quest, diary, statues, agents, sites, threats, parked, missions, facts, names: STORY.names, tale: STORY.tale, told: STORY.told, felt: STORY.felt, flight: STORY.flight, poke: STORY.poke, lines, chats, report, resources,
     idle: () => (fresh() ? !data.agents.length : null), // true: no agent at work · null: we do not know yet
   };
 })();

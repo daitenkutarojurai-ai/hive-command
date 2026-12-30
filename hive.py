@@ -149,7 +149,8 @@ def settings(path):
             wrong = f"config.json: the match of {name} is not a valid pattern."
         projects.append({"id": slug(name), "name": name, "tag": str(p.get("tag") or name[:9]), "color": color, "match": match})
     garage = [{"name": str(g["name"]), "when": str(g.get("when") or "")} for g in conf.get("garage") or [] if isinstance(g, dict) and g.get("name")] if isinstance(conf.get("garage") or [], list) else []
-    return {"projects": projects, "garage": garage[:6]}, wrong
+    trophies = [{"title": str(t["title"]), "project": slug(str(t["project"])) if t.get("project") else "", "count": t["count"], "unit": str(t.get("unit") or "views")} for t in conf.get("trophies") or [] if isinstance(t, dict) and t.get("title") and type(t.get("count")) in (int, float)] if isinstance(conf.get("trophies") or [], list) else []
+    return {"projects": projects, "garage": garage[:6], "trophies": trophies[:20]}, wrong
 
 
 def sort_by_project(crew, conf, builds):
@@ -241,7 +242,7 @@ def look(data):
     crew, (conf, wrong) = agents(), settings(data / "config.json")
     cards = [{**c, "id": f.stem, "project": slug(str(c["project"])) if c.get("project") else ""} for f in sorted((data / "cards").glob("*.json")) if isinstance(c := load(f, None), dict) and c.get("title")]
     builds = [{**b, "project": slug(str(b["project"])) if b.get("project") else ""} for f in sorted((data / "builds").glob("*.json")) if isinstance(b := load(f, None), dict) and b.get("title")]
-    return {"projects": sort_by_project(crew, conf, builds), "warning": wrong, "agents": crew, "builds": builds[:6], "cards": cards, "machine": machine(), "garage": conf.get("garage") or crontab()}
+    return {"projects": sort_by_project(crew, conf, builds), "warning": wrong, "agents": crew, "builds": builds[:6], "cards": cards, "machine": machine(), "garage": conf.get("garage") or crontab(), "trophies": conf.get("trophies") or []}
 
 
 class Page(SimpleHTTPRequestHandler):
