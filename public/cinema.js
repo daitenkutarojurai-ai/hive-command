@@ -43,7 +43,7 @@ const CINE = (() => {
       requestAnimationFrame(loop);
       if (quiet()) return d.close();
       const t = (now - start) / 1000, k = Math.min(1, t / 9), e = k * k * (3 - 2 * k);
-      if (now - drawn > 38) { const dt = Math.min(0.12, (now - before) / 1000); before = drawn = now; BASE.film(canvas, site, 26 - 9 * e, dt); } // slowly closer to the building site
+      if (now - drawn > 38) { const dt = Math.min(0.12, Math.max(0, now - before) / 1000); before = drawn = now; BASE.film(canvas, site, 26 - 9 * e, dt); } // slowly closer to the building site
       if (t > LONG[kind]) end();
     });
   }

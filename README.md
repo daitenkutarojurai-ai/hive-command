@@ -36,6 +36,10 @@ When a build starts or ends, a short film plays once beside your own base, live:
 
 The operator, at the bottom left of the base, tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
 
+The others talk too: workers say what they are really doing, soldiers complain about the sand, the swarm has opinions. And something is going on. Milo, a recruit, has noticed that time skips when nobody is looking. The story goes on from one visit to the next, and most of what they find strange is true of the page. Touch a soldier: they answer.
+
+A squad leaves by dropship for each build, and comes back with the news. Under the base, one small column per project lists every agent and every build.
+
 | The swarm attacks | Nobody works: the base falls |
 |---|---|
 | ![A raid](docs/raid.jpg) | ![The ruins](docs/ruins.jpg) |
@@ -126,7 +130,8 @@ Two small Python files and five small JavaScript files, no framework, no build s
 | `hive.py` | The local server: sessions, computer, cards, builds |
 | `demo.py` | The made-up studio of `--demo` |
 | `public/base.js` | The base: movement, fights, fall and rebuilding, drawn on a canvas |
-| `public/world.js` | What the base shows and what the operator says |
+| `public/story.js` | The story of Vega, Milo and the operator, in chapters, and how they react to you |
+| `public/world.js` | What the base shows, what the operator says, and the small talk (`chats`) |
 | `public/cinema.js` | The two films, at the start and at the end of a build |
 | `public/app.js` | The page around it: the cards and work mode |
 | `public/kit.js` | Small helpers they share |

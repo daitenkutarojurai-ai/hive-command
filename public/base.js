@@ -3,28 +3,31 @@
 // a worker = an agent at work, in the colour of its project · crystals = it reads and searches · gas = it runs commands · building site = it writes
 // one building site per project: its building grows with the true progress of what is being made there, and takes off when it is finished
 // the swarm = the problems: a few raiders for each alert, a giant when the server is close to its limit
+// a squad that leaves in a dropship and comes back later = something being made right now (WORLD.missions)
 // nobody at work at all: the swarm takes the base, building after building. The first agent back takes it back.
 // This file knows nothing of the data: WORLD answers its questions (the script loaded just before this one).
 const BASE = (() => {
   const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180);
   // Two arrangements of the same base: wide for a computer or an open Fold, tall for a phone held upright. Same places as in art3d/base.py.
   // PREY: what the swarm destroys, in this order: x, y, size
-  // FILL: share of the width taken by the base, against the right edge; the operator is shown in the free corner, on the desert around. FOOT: desert shown below.
+  // FILL: share of the width taken by the base, against the right edge; the operator is shown in the free corner, on the desert around (room).
+  // LZ, RAMP, CALL, AWAY: where the dropship lands, the side of its ramp, the way there from the door, and where it goes out of the picture.
   // SIDE, DOWN: how far the ground pictures go past the base, left and below (art3d/base.py, edges).
   const PLACES = {
-    wide: { end: '', W: 2600, H: 1180, FILL: 0.89, FOOT: 1, SIDE: 336, DOWN: 0, CMD: [-5, 4], PLANT: [10.5, 6.2], PIPE: [[1706, 322], [1235, 341]], SITES: [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], PAD: [-17.9, -8.9], NEST: [22.4, -13.4], ROAM: [23, 11], FRONT: -12, PORT: [8, 13.8], RADAR: [-22, 11.8], BARRACKS: [22.2, 5.8],
+    wide: { end: '', W: 2600, H: 1180, FILL: 0.89, SIDE: 336, DOWN: 300, CMD: [-5, 4], PLANT: [10.5, 6.2], PIPE: [[1706, 322], [1235, 341]], SITES: [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], PAD: [-17.9, -8.9], NEST: [22.4, -13.4], ROAM: [23, 11], FRONT: -12, PORT: [8, 13.8], RADAR: [-22, 11.8], BARRACKS: [22.2, 5.8], LZ: [-13.4, -4.4], RAMP: 1, CALL: [[-8.8, -3.1]], AWAY: [-36, 0],
       GEMS: [[-19.4, 4.8], [-17.8, 6.6], [-20, 2.2], [-18.8, -0.2], [-16.2, 7.8], [-17.8, -2.6], [-22.6, 5.6], [-23.4, 2]], LAMPS: [[-13, 4.4], [-10.6, -4.4], [-2.7, -7.7], [14.6, 1], [19.6, -1.8], [-19.6, 9.4], [-5, -13.2], [20.4, -8.8]], BLUE: [[3.6, 1], [-20.8, -6.6], [18.2, 12.4]],
       DEPOTS: [[1.6, 7, 6], [4.2, 7.4, 6]], GUARD: [[14.6, -11.4], [18, -9.6], [10.8, -11.2], [6.4, -12.6], [2.4, -11.8], [-1.6, -11.6], [20.6, -5.6], [17, -13]], TANK: [[4.6, -8.6], [12.4, -12.6]], OUT: [[-2.7, -3.6], [-2.4, -8.6]],
       EDGES: [[26.6, 2.5], [14, 17.6], [-9, -17.6], [-33.5, -5]], PREY: [[14.6, -15, 2.4], [15.2, -4.6, 3.6], [22.2, 5.8, 3.6], [8.2, -4.6, 3.6], [12.4, 13.8, 4], [10.5, 6.2, 3.6], [3.6, 13.8, 4], [1.2, -4.6, 3.6], [-22, 11.8, 2.4], [-12.4, -8.8, 5], [-5, 4, 6]],
       ROAD: { gem: [[-10.4, -2.6]], gas: [[8.4, 1.5], [1.6, 0.1], [-0.6, -1.5]], depot: [[1, 4.8], [0.6, 0.2], [-0.6, -1.5]], site: [[-2.4, -7.9], [-2.6, -3.4]] } },
-    tall: { end: '-tall', W: 1440, H: 1640, FILL: 0.9, FOOT: 1.05, SIDE: 176, DOWN: 96, CMD: [-3.8, 10], PLANT: [8.6, 8.8], PIPE: [[1030, 440], [950, 406], [860, 386], [712, 392]], SITES: [[-7.6, -2.6], [0, -2.6], [7.6, -2.6]], PAD: [-10.4, -9.7], NEST: [11, -20.4], ROAM: [12, 21], FRONT: -16, PORT: [1.6, 20.6], RADAR: [-11.6, 20.2], BARRACKS: [-9.8, -18.8],
+    tall: { end: '-tall', W: 1440, H: 1640, FILL: 0.9, SIDE: 176, DOWN: 400, CMD: [-3.8, 10], PLANT: [8.6, 8.8], PIPE: [[1030, 440], [950, 406], [860, 386], [712, 392]], SITES: [[-7.6, -2.6], [0, -2.6], [7.6, -2.6]], PAD: [-10.4, -9.7], NEST: [11, -20.4], ROAM: [12, 21], FRONT: -16, PORT: [1.6, 20.6], RADAR: [-11.6, 20.2], BARRACKS: [-9.8, -18.8], LZ: [7.6, -10.8], RAMP: -1, CALL: [[-3.8, 1.5], [-3.8, -6.6], [2.6, -8.4]], AWAY: [18.5, -6],
       GEMS: [[-10.7, 13.4], [-9.2, 15.6], [-11.2, 11], [-11, 8.4], [-7.2, 16.2], [-11, 3.6], [-13, 9.8], [-13, 14.6]], LAMPS: [[-11.5, 0.9], [2.7, 9], [-2.5, -7.4], [4.2, -8.2], [11.3, -8.8], [-5.6, -16.6], [3, -21.8]], BLUE: [[11.4, 4.6], [-11.4, -6.9], [11.2, 18.6]],
       DEPOTS: [[2.9, 14.2, 6], [5.5, 14.6, 6]], GUARD: [[7, -14.6], [10, -13.6], [3.6, -13.6], [0.6, -15.6], [-2.8, -15.2], [-5.4, -13.2], [11.6, -8], [8, -17.4]], TANK: [[2.6, -8], [4.4, -16.4]], OUT: [[-3.8, 1.5], [-3.8, -6.6]],
       EDGES: [[14.6, 2], [6, 25], [-3, -27], [-17, -4.6]], PREY: [[6, -19.4, 2.4], [7.6, -2.6, 3.6], [-9.8, -18.8, 3.6], [0, -2.6, 3.6], [5.6, 20.6, 4], [8.6, 8.8, 3.6], [-2.4, 20.6, 4], [-7.6, -2.6, 3.6], [-11.6, 20.2, 2.4], [-4.9, -9.6, 5], [-3.8, 10, 6]],
       ROAD: { gem: [[-8.6, 2.6]], gas: [[6.4, 4.6], [1.8, 4.4], [-1.4, 3.6]], depot: [[2.5, 12.6], [2.3, 5.4], [-1.2, 3.6]], site: [[-3.8, -6.1], [-3.8, 1.5]] } },
   };
   let P, W, H, DOOR, GAS, PADS, SITES, GEMS, DEPOTS, GUARD, NEST, EDGES, PREY;
-  const room = () => `${W}/${Math.round(H * P.FILL * P.FOOT)}`;
+  /** Shape of the scene, w pixels wide: the base, then some desert below when the operator's words would hide the fight (phone, open Fold). */
+  const room = (w) => { const k = (w * P.FILL) / W; return `${Math.round(w)}/${Math.round(H * k + Math.min(P.DOWN * k, P.end ? 88 : Math.max(0, 62 * (1 - (w - 660) / 540))))}`; };
   function arrange(name) {
     P = PLACES[name]; ({ W, H, SITES, GEMS, DEPOTS, GUARD, NEST, PREY } = P); EDGES = [NEST, ...P.EDGES];
     DOOR = [P.CMD[0], P.CMD[1] - 6.1]; GAS = [P.PLANT[0] + 0.55, P.PLANT[1] - 2.5]; PADS = [...Array(6)].map((_, i) => [P.PAD[0] + i * 2.2, P.PAD[1]]);
@@ -34,9 +37,9 @@ const BASE = (() => {
   const ROOF = [1.2, 3.2, 2.9, 3.6, 4.5], POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]];
   // sheets: columns, size on the ground, height of the middle
   const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7], v: [2, 5.2, 0.75] };
-  const ART = '?v=7'; // raise it when a drawing changes
+  const ART = '?v=9'; // raise it when a drawing changes
   const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', v: 'ships', dish: 'dish', fly: 'stage-fly' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
-  let el, canvas, own, ctx, ground, filming = 0, talk, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
+  let el, canvas, own, ctx, ground, filming = 0, talk, radio, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
   let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, fleet = [], lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
 
@@ -52,20 +55,24 @@ const BASE = (() => {
     const row = Math.floor(i / 4), wide = Math.min(4, mates.length - row * 4); // a squadron: rows of four, smaller, one above the other
     return { x: x + ((i % 4) - (wide - 1) / 2) * 2.3, y: y + 0.4 + row * 0.5, z: 5.2 + row * 2.6 + (i % 2) * 0.5, size: 0.72 };
   }
+  /** One step of a flight: up first, then across, then down. */
+  function fly(f, to, dt) {
+    const dx = to.x - f.x, dy = to.y - f.y, d = Math.hypot(dx, dy), high = d > 1.4 ? Math.max(6.4, to.z) : to.z;
+    f.v = Math.min(d > 0.02 && (f.z > high - 1.6 || d < 1.4) ? Math.min(7, 0.5 + d * 1.5) : 0, (f.v || 0) + dt * 5);
+    if (d > 0.02) { const go = Math.min(d, f.v * dt); f.x += (dx / d) * go; f.y += (dy / d) * go; if (d > 1.4) f.dir = face(dx, dy); }
+    f.z += Math.max(-2.2 * dt, Math.min(2.6 * dt, (high - f.z) * Math.min(1, dt * 2))); f.air = f.z > 0.6; f.size += (to.size - f.size) * Math.min(1, dt * 1.5);
+    if (f.air && f.z < 2.6 && Math.random() < 0.6) { const a = Math.random() * 6.28; bits.push({ x: f.x + Math.cos(a) * 1.2, y: f.y + Math.sin(a), z: 0.3, vx: Math.cos(a) * 3, vy: Math.sin(a) * 2, vz: 0.5, t: 1.1, max: 1.1, c: '#b98a62', r: 13, puff: true }); } // the dust of a landing
+  }
   function sail(dt) {
     for (const f of fleet) {
       const to = berth(f);
       if (f.x == null || quiet()) { f.size = to.size; [f.x, f.y, f.z, f.v, f.dir] = f.x == null && f.state === 'boot' && !quiet() ? [P.EDGES[0][0], to.y, 9, 0, 4] : [to.x, to.y, to.z, 0, f.state === 'work' ? 2 : 1]; if (quiet()) continue; }
-      const dx = to.x - f.x, dy = to.y - f.y, d = Math.hypot(dx, dy), high = d > 1.4 ? Math.max(6.4, to.z) : to.z; // up first, then across, then down
-      f.v = Math.min(d > 0.02 && (f.z > high - 1.6 || d < 1.4) ? Math.min(7, 0.5 + d * 1.5) : 0, (f.v || 0) + dt * 5);
-      if (d > 0.02) { const go = Math.min(d, f.v * dt); f.x += (dx / d) * go; f.y += (dy / d) * go; if (d > 1.4) f.dir = face(dx, dy); }
-      f.z += Math.max(-2.2 * dt, Math.min(2.6 * dt, (high - f.z) * Math.min(1, dt * 2))); f.air = f.z > 0.6; f.size += (to.size - f.size) * Math.min(1, dt * 1.5);
-      if (f.air && f.z < 2.6 && Math.random() < 0.6) { const a = Math.random() * 6.28; bits.push({ x: f.x + Math.cos(a) * 1.2, y: f.y + Math.sin(a), z: 0.3, vx: Math.cos(a) * 3, vy: Math.sin(a) * 2, vz: 0.5, t: 1.1, max: 1.1, c: '#b98a62', r: 13, puff: true }); } // the dust of a landing
+      fly(f, to, dt);
       if (f.fresh > 0 && (f.wait = (f.wait || 0) - dt) <= 0) { f.fresh--; f.wait = 0.35; bits.push({ x: f.x + near(0.3), y: f.y, z: f.z - 0.4, vx: 0, vy: 0, vz: -2, t: 1, max: 1, c: '#fff2c4', r: 7 }); }
     }
   }
   function ships(high) { // the landed ones before the people, the flying ones above everything
-    for (const f of fleet) {
+    for (const f of sortie ? [...fleet, sortie.ship] : fleet) {
       if (f.x == null || !!f.air !== high || !ready('v')) continue;
       const sway = quiet() || !f.air ? 0 : 0.12 * Math.sin(clock * 1.8 + f.n * 2), [x, y] = px(f.x, f.y, f.z + sway), [gx, gy] = px(f.x, f.y), k = Math.max(0.35, 1 - f.z / 14) * f.size;
       ctx.fillStyle = '#0000004d'; ctx.beginPath(); ctx.ellipse(gx + f.z * 6, gy + f.z * 3, 96 * k, 44 * k, 0, 0, 7); ctx.fill();
@@ -150,6 +157,7 @@ const BASE = (() => {
       g.kick = Math.max(0, g.kick - dt);
       if (siege && !foes.every((x) => far(g, x) > 1.9)) g.hp -= dt * (since > 12 ? 3 : 0.8);
     }
+    if (tale && script.some((l) => l.role === 'skri') && foes.length) { const f = cast('skri', {})(); f.hp = Math.max(f.hp, 6); } // nobody shoots the one who is speaking
     for (const g of guards) if (g.hp <= 0) { burst(g.x, g.y, '#ff5a2c', 16, 3.4); stains.push({ x: g.x, y: g.y, t: 30, c: '#1a0e0a' }); }
     guards = guards.filter((g) => g.hp > 0);
     for (const f of foes) {
@@ -183,7 +191,7 @@ const BASE = (() => {
   const seenFallen = () => { try { return Date.now() - +localStorage.getItem('fell') < 864e5; } catch { return false; } };
   /** Which moment of the story we are in, from what is true right now. */
   function story(dt) {
-    const go = (p) => { phase = p; since = 0; mood(); };
+    const go = (p) => { phase = p; since = 0; if (!tale || !['calm', 'raid'].includes(p)) silence(); mood(); }; // a wave does not cut a scene
     const idle = WORLD.idle(); // true: nobody works. false: somebody does. null: we don't know, so the story waits
     if (idle === null && phase === 'siege') return;
     since += dt;
@@ -221,6 +229,91 @@ const BASE = (() => {
     if (want && !tank) guards.push({ tank: true, x: P.TANK[0][0], y: P.TANK[0][1], px: P.TANK[1][0], py: P.TANK[1][1], home: P.TANK[1], dir: 0, walk: 0, fire: 0, kick: 0, busy: 0, hp: 9, rest: 1 }); else if (!want && tank && !foes.length) guards = guards.filter((g) => !g.tank);
   }
   const calmNow = () => quiet() || !on;
+
+  // ---- the missions: a squad comes out of the command post, a dropship takes it away and brings it back later. One at a time, each true mission in turn, a new one first
+  let sortie = null, missions = [], known = null, gone = [], nextOut = 5, news = null;
+  const squad = () => ({ state: !sortie ? 'ready' : { come: 'out', board: 'out', leave: 'out', away: 'away' }[sortie.state] || 'back', title: sortie?.m.title || '', any: missions.length > 0 && !['fallen', 'rebuild'].includes(phase), go: () => { if (!sortie) nextOut = 0; else if (sortie.state === 'away') sortie.t = 0; } });
+  /** The operator tells it at once, then goes on where she was. */
+  function flash(text) { if (!text || chosen) return; news = { text, line: news ? news.line : line, until: clock + 9 + text.length * 0.05 }; tell(true); }
+  function mission(dt) {
+    if (news && clock > news.until) { line = news.line; news = null; typed = 0; lineAt = performance.now(); tell(); }
+    if (phase !== 'calm' && phase !== 'raid') { sortie = null; nextOut = 8; return; }
+    const o = sortie, man = (x, y, path) => ({ home: true, x, y, path, dir: 2, walk: Math.random() * 4, busy: 0, kick: 0 }), [lx, ly] = P.LZ, ramp = [lx + P.RAMP * 1.5, ly - 0.7], to = (state, t = 0) => { o.state = state; o.t = t; tell(); };
+    if (!o) {
+      if ((nextOut -= dt) > 0 || !missions.length) return;
+      const m = [...missions].sort((a, b) => gone.indexOf(a.id) - gone.indexOf(b.id))[0]; // never gone yet, or the longest ago
+      gone = [...gone.filter((id) => id !== m.id), m.id].slice(-40);
+      sortie = { m, state: 'come', t: 0, left: 5, men: [], ship: { id: 'sortie', n: 0, state: 'fly', x: P.AWAY[0], y: P.AWAY[1], z: 7.5, v: 5, dir: 0, size: 1.4, air: true } };
+      return flash(m.out);
+    }
+    const f = o.ship, coming = ['come', 'back'].includes(o.state), low = Math.hypot(f.x - lx, f.y - ly) < 0.3 && f.z < 0.08;
+    if (o.state !== 'away') fly(f, coming || ['board', 'unload'].includes(o.state) ? { x: lx, y: ly, z: 0, size: 1.4 } : { x: P.AWAY[0], y: P.AWAY[1], z: 7.5, size: 1.4 }, dt);
+    if (low && f.dir !== 2) f.dir = 2;
+    for (const g of o.men) if (g.path.length && walk(g, ...g.path[0], 3.9 * dt)) g.path.shift();
+    o.t += o.state === 'away' ? -dt : dt;
+    if (o.state === 'come') {
+      if (o.left && o.t > 1.2 + (5 - o.left) * 0.75) { const i = 5 - o.left--; o.men.push(man(DOOR[0] + near(0.3), DOOR[1], [[DOOR[0], DOOR[1] - 0.6], ...P.CALL.map(([a, b]) => [a + near(0.25), b + near(0.2)]), [lx + P.RAMP * (3.7 + (i % 3) * 1.5), ly + 0.9 - Math.floor(i / 3) * 1.7 - (i % 3) * 0.3]])); if (!i && o.m.go && !tale) { silence(); play(WORLD.flight?.('go') || pick(o.m.go)); } }
+      if (low && !o.left && o.men.every((g) => !g.path.length)) { to('board'); o.men.forEach((g, i) => { g.wait = i * 0.5; }); }
+    } else if (o.state === 'board') {
+      for (const g of o.men) if ((g.wait -= dt) <= 0 && !g.on) { g.on = true; g.path = [ramp]; }
+      o.men = o.men.filter((g) => !(g.on && !g.path.length));
+      if (!o.men.length) to('leave');
+    } else if (o.state === 'leave') { if (Math.hypot(f.x - P.AWAY[0], f.y - P.AWAY[1]) < 1.5) to('away', 40 + Math.random() * 25);
+    } else if (o.state === 'away') { if (o.t <= 0) { const now = missions.find((m) => m.id === o.m.id); o.end = now ? { say: now.back, talk: now.home } : { say: o.m.over, talk: o.m.done }; to('back'); flash(o.end.say); }
+    } else if (o.state === 'back') { if (low) { to('unload'); o.left = 5; }
+    } else if (o.state === 'unload') {
+      if (o.left && o.t > 0.4 + (5 - o.left) * 0.6) { const i = 5 - o.left--; o.men.push(man(...ramp, [...[...P.CALL].reverse().map(([a, b]) => [a + near(0.25), b + near(0.2)]), [DOOR[0] + near(0.4), DOOR[1] - 0.4], [DOOR[0], DOOR[1] + 0.3]])); if (!i && o.end.talk && !tale) { silence(); play(WORLD.flight?.('home') || pick(o.end.talk)); } }
+      o.men = o.men.filter((g) => g.path.length);
+      if (!o.left && o.t > 4.2) to('empty');
+    } else { // empty: it goes home, the last ones walk in
+      o.men = o.men.filter((g) => g.path.length);
+      if (!o.men.length && Math.hypot(f.x - P.AWAY[0], f.y - P.AWAY[1]) < 1.5) { sortie = null; nextOut = 18 + Math.random() * 14; tell(); }
+    }
+  }
+
+  // ---- small talk: WORLD.chats gives short exchanges, and each line is said by somebody who is really there
+  let bubbles = [], script = [], hush = 4, heard = [];
+  const silence = () => { bubbles = []; script = []; hush = 1.5; tale = false; };
+  const beside = (o, list) => list.filter((v) => v !== o).sort((a, b) => far(a, o) - far(b, o))[0];
+  /** The operator answers from her picture. */
+  function voice() { const a = ground?.querySelector('.portrait'); return a && a.offsetWidth ? { voice: true, color: '#56c7ea', x: ((a.offsetLeft + a.offsetWidth / 2 - view.dx) / view.k - W / 2) / S, y: (H / 2 - (a.offsetTop - view.dy) / view.k) / (S * SIN) } : null; }
+  const nameOf = (who, o) => { const n = WORLD.names; return !n || !o ? '' : o.home && GUARD.includes(o.home) ? n.men[GUARD.indexOf(o.home)] || '' : n[who] || (o.tag && units.has(o.id) ? o.tag : ''); };
+  /** Who says a line: m0, m1... (the guards by name), "radio" (the operator), "lead" and "pilot" (the squad), "skri", "guard" and "guard2" (two neighbours), "tank", "bug", "bug2", or the id of an agent, a rented machine or a parked one. Gives a function: where they are now, or nothing. */
+  function cast(who, crew) {
+    const one = (o, list) => o && (() => (list().includes(o) ? o : null)), men = guards.filter((g) => !g.tank);
+    if (who === 'guard') return one(crew.guard = pick(men), () => guards);
+    if (who === 'guard2') return one(crew.guard && beside(crew.guard, men), () => guards);
+    if (who === 'tank') return one(guards.find((g) => g.tank), () => guards);
+    if (who === 'bug') return one(crew.bug = pick(foes), () => foes);
+    if (who === 'bug2') return one(crew.bug && beside(crew.bug, foes), () => foes);
+    if (/^m\d$/.test(who)) return () => guards.find((g) => g.home === GUARD[+who[1]]); // a guard with a name, always at the same post
+    if (who === 'skri') return () => foes.find((f) => f.type === 'z') || foes[0];
+    if (who === 'skri2') return () => foes.filter((f) => f.type === 'z')[1] || foes[1];
+    if (who === 'radio') return voice;
+    if (who === 'lead') return () => sortie?.men[0] || (sortie && sortie.state !== 'away' && sortie.ship);
+    if (who === 'pilot') return () => sortie && sortie.state !== 'away' && sortie.ship;
+    if (who.startsWith('pad:')) return () => { const i = garage.findIndex((t) => 'pad:' + t.key === who); return i < 0 ? null : { x: PADS[i][0], y: PADS[i][1], pad: true }; };
+    if (who.startsWith('vast:')) return () => fleet.find((f) => f.id === who && f.x != null);
+    return () => { const u = units.get(who); return u && !u.leaving && !(u.inside > 0) ? u : null; };
+  }
+  let tale = false, nextTale = 9; // the story (WORLD.tale): one scene, some small talk, the next scene
+  function play(exchange, story) {
+    const crew = {}, l = exchange.map(([who, text, hold = 0]) => ({ role: who, who: cast(who, crew), text, hold, story, max: story ? 2.6 + text.length * 0.065 : 2.4 + text.length * 0.06 }));
+    if (!l.length || l.some((x) => !x.who?.())) return false;
+    l.forEach((x, i) => { x.wait = (i ? l[i - 1].max * (story ? 0.82 : 0.55) : 0) + x.hold; }); script = l; tale = !!story; return true; // the answer comes while the question can still be read
+  }
+  const chats = () => WORLD.chats?.({ phase, foes: foes.length > 0, night: dark() > 0.6 }) || [];
+  function chatter(dt) {
+    for (const b of bubbles) b.t -= dt;
+    bubbles = bubbles.filter((b) => b.t > 0 && b.who());
+    if (script.length) { if ((script[0].wait -= dt) <= 0) { if (script[0].who()) { const b = script.shift(); bubbles.push({ ...b, t: b.max, name: b.story || b.who().home ? nameOf(b.role, b.who()) : '' }); if (b.story && !script.length) { WORLD.told?.(); nextTale = clock + 24 + Math.random() * 14; tell(); } } else if (script[0].wait < -5) { script = []; tale = false; } } return; } // out of sight for a moment: the answer waits a little
+    if (bubbles.length) return;
+    tale = false; if ((hush -= dt) > 0) return;
+    if (WORLD.tale && clock > nextTale) { nextTale = clock + 6; const l = WORLD.tale({ phase, foes: foes.length > 0, tall: !!P.end }); if (l && play(l, true)) return; }
+    hush = (P.end ? 4 : 2.5) + Math.random() * 4;
+    const groups = chats().filter((g) => g.length);
+    for (let i = 0; i < 8 && groups.length; i++) { const e = pick(pick(groups)), key = e.map((x) => x[1]).join(); if (!heard.includes(key) && play(e)) { heard = [...heard.slice(-14), key]; return; } }
+  }
 
   // ---- drawing
   const glows = {}, tints = {};
@@ -272,6 +365,32 @@ const BASE = (() => {
     font(`700 ${f}px`); ctx.fillStyle = '#f2f6f8'; ctx.fillText(text, x + f * 0.1, base);
     if (sub) { font(`600 ${f * 0.86}px`); ctx.fillStyle = '#c3ced4'; ctx.fillText(sub, x + f * 0.1, base + under); }
     if (more != null) { const b = base + under + f * 0.34; ctx.fillStyle = '#26323a'; ctx.fillRect(x - w / 2 + f * 0.5, b, w - f * 0.8, f * 0.3); ctx.fillStyle = color; ctx.fillRect(x - w / 2 + f * 0.5, b, ((w - f * 0.8) * more) / 100, f * 0.3); }
+  }
+  /** What somebody says, above them (below when there is no room), never over a name nor over the operator. */
+  function bubble(taken, b) {
+    const o = b.who(); if (!o) return;
+    const bug = !!o.type, f = Math.max(19, (P.end ? 11.5 : 12.5) / view.k), high = f * 1.24, left = -view.dx / view.k + 5;
+    ctx.font = `${bug ? 'italic ' : ''}600 ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.textAlign = 'center';
+    if (b.f !== f) { const most = f * (P.end ? 13 : 15); b.f = f; b.rows = ['']; for (const w of b.text.replace(/ ([?!:;»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0').split(' ')) { const t = (b.rows.at(-1) + ' ' + w).trim(); if (ctx.measureText(t).width > most && b.rows.at(-1)) b.rows.push(w); else b.rows[b.rows.length - 1] = t; } b.w = Math.max(b.name ? b.name.length * f * 0.52 : 0, ...b.rows.map((r) => ctx.measureText(r).width)) + f * 1.1; }
+    const w = b.w, head = b.name ? f * 0.86 : 0, tall = b.rows.length * high + f * 0.62 + head, up = o.voice ? 0 : bug ? (o.type === 'b' ? 4 : 1.9) : o.z != null ? o.z + 2.2 * (o.size || 1) : o.tank ? 2.3 : o.home ? 2.2 : o.pad ? 1.9 : 2.6;
+    const [ax, top] = px(o.x, o.y, up), feet = px(o.x, o.y)[1] + f * 0.5, x = Math.min(W - w / 2 - 5, Math.max(left + w / 2, ax));
+    const free = (y, way, among = taken) => { for (let i = 0; i < 9; i++) { const hit = among.find((t) => Math.abs(t.x - x) < (t.w + w) / 2 + 4 && y < t.y + t.h + 4 && y + tall > t.y - 4); if (!hit) return y; y = way < 0 ? hit.y - tall - f * 0.35 : hit.y + hit.h + f * 0.35; } return y; };
+    const above = free(top - tall - f * 0.55, -1), below = free(feet + f * 0.55, 1), floor = own.clientHeight / view.k - tall - 5; // where the way to the mouth is the shortest
+    const low = above < 5 || (below < floor && top - above - tall > below - feet + f * 2), under = low && !(below - feet > f * 5 && top - tall > 5), far = under ? below - feet : top - above - tall, near = far > f * 5 && top - tall > 5 ? free(top - tall - f * 0.55, -1, taken.filter((t) => t.talk)) : 0, y = near > 5 ? near : under ? Math.min(floor, below) : above; // no room nearby: better over a name for a moment than far from the mouth, but never over another bubble
+    taken.push({ x, y, w, h: tall, talk: true });
+    const age = b.max - b.t, ty = under ? feet : top, edge = under ? y : y + tall, root = Math.min(x + w / 2 - f, Math.max(x - w / 2 + f, ax));
+    ctx.globalAlpha = Math.max(0, Math.min(1, age / 0.16, b.t / 0.3)) * 0.95; ctx.fillStyle = bug ? '#1d290a' : '#e9f1f5'; ctx.strokeStyle = bug ? '#a8e02a' : o.color || '#6fb3dc'; ctx.lineWidth = f * 0.14;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y, w, tall, f * 0.45); else ctx.rect(x - w / 2, y, w, tall); ctx.fill(); ctx.stroke();
+    if (Math.abs(ty - edge) < f * 7) { ctx.beginPath(); ctx.moveTo(root - f * 0.36, edge); ctx.lineTo(ax, ty); ctx.lineTo(root + f * 0.36, edge); ctx.fill(); ctx.stroke(); ctx.fillRect(root - f * 0.32, edge - f * 0.12, f * 0.64, f * 0.24); }
+    ctx.fillStyle = bug ? '#c9f27a' : '#0e171c'; b.rows.forEach((r, i) => ctx.fillText(r, x, y + head + f * 0.24 + high * (i + 0.8)));
+    if (head) { ctx.font = `700 ${f * 0.7}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.fillStyle = bug ? '#8fbf35' : o.voice ? '#1c7fa6' : '#a3520f'; ctx.fillText(b.name.toUpperCase(), x, y + f * 1.02); }
+    ctx.globalAlpha = 1;
+  }
+  let hers = null, hersAt = -9, hover = 0, pokes = {};
+  /** The corner taken by the operator, in pixels of the map. Read twice a second at most. */
+  function corner() {
+    if (Math.abs(clock - hersAt) > 0.5 && radio.offsetWidth) { const a = ground.querySelector('.portrait'), x1 = a.offsetLeft, x2 = radio.offsetLeft + radio.offsetWidth, y = Math.min(a.offsetTop, radio.offsetTop); hersAt = clock; hers = { x: ((x1 + x2) / 2 - view.dx) / view.k, y: y / view.k, w: (x2 - x1) / view.k, h: (ground.clientHeight - y) / view.k }; }
+    return hers ? [hers] : [];
   }
   /** A ground picture: the base and the desert around it. */
   const land = (name, c = ctx) => c.drawImage(scene(name), -P.SIDE, 0, W + P.SIDE, H + P.DOWN);
@@ -331,7 +450,7 @@ const BASE = (() => {
     if (alive) { for (let i = 0; i < 4; i++) { const [x, y] = pad(i + 1); if (!broken(x, y)) for (let k = 0; k < 6; k++) glow(x + 1.86 * Math.cos((k * Math.PI) / 3), y + 1.86 * Math.sin((k * Math.PI) / 3), 0.5, k % 2 ? '#35b6ff' : '#ff9a2c', 16, still || (clock * 1.4 + k / 6) % 1 < 0.4 ? 0.85 : 0.2); } ships(false); }
     // everybody, from the back to the front
     const parked = garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1], dir: 1, pad: true })).filter((u) => !broken(u.x, u.y));
-    const all = [...(alive ? units.values() : []), ...parked, ...guards, ...foes].sort((a, b) => b.y - a.y);
+    const all = [...(alive ? units.values() : []), ...parked, ...guards, ...(sortie?.men || []), ...foes].sort((a, b) => b.y - a.y);
     for (const u of all) {
       if (u.inside > 0) continue;
       if (u.type) { // the swarm
@@ -370,21 +489,24 @@ const BASE = (() => {
       if (b.puff) { ctx.globalAlpha = a * 0.34; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(x, y, b.r + (1 - a) * 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } else glow(b.x, b.y, b.z, b.c, b.flash ? b.r * (1.6 - a * 0.6) : b.r * 3, a);
     }
     // names last, short, always readable
+    const taken = shot || still ? [] : corner();
     if (alive && phase !== 'rebuild' && !shot) {
-      const taken = [], put = (...what) => label(taken, ...what);
+      const put = (...what) => label(taken, ...what);
       sites.forEach((s, i) => { if (broken(...SITES[i])) return; const [x, y] = P.end ? px(SITES[i][0], SITES[i][1] - 4.4) : px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4); put(s.lift > 0 ? WORLD.words.done : s.tag, x, y, s.stage || s.lift > 0 ? s.color : '#6d7c85', s.lift > 0 || P.end ? '' : [s.team, s.pct == null ? '' : `${s.pct} %`, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · '), s.lift > 0 || s.pct == null ? null : s.pct); });
       const named = (o) => !P.end || o.id === chosen; // on a phone, no name above the agents and the ships: only the one that was touched
       for (const f of fleet) if (f.x != null && named(f)) { const [x, y] = px(f.x, f.y, f.z + 2.2 * f.size); if (fleet.length > 4 && f.id !== chosen) put(String(f.n), x, y, f.color); else put(f.tag, x, y, f.color, f.sub, f.pct); } // many of them: the number is enough
+      if (sortie && sortie.state !== 'away') { const f = sortie.ship, [x, y] = px(f.x, f.y, f.z + 2.4); if (x > -view.dx / view.k && x < W) put(sortie.m.tag, x, y, sortie.m.color, WORLD.words[squad().state]); }
       for (const u of units.values()) if (!(u.inside > 0) && named(u)) { const [x, y] = px(u.x, u.y, 2.75); put(u.tag, x, y, u.color || '#9fb0ba'); }
     }
+    if (!shot && !still) for (const b of bubbles) bubble(taken, b);
     if (phase === 'siege' || (trouble.big && phase === 'raid')) wash(`rgba(255,50,20,${0.04 + 0.05 * slow})`);
   }
 
   // ---- time
   function tick(dt) {
-    clock += dt; story(dt); post(); sail(dt);
+    clock += dt; story(dt); post(); sail(dt); mission(dt);
     for (const u of [...units.values()]) step(u, dt);
-    fight(dt);
+    fight(dt); chatter(dt);
     for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (!b.puff && !b.flash) b.vz -= 7 * dt; }
     for (const s of sites) if (s.lift > 0) s.lift -= dt;
   }
@@ -395,7 +517,7 @@ const BASE = (() => {
     const lost = idle === null ? phase === 'fallen' : idle && (phase === 'fallen' || quietFor > 12);
     const now = JSON.stringify([P.end, lost, t, here.map((u) => [u.id, u.job, u.site, u.color]), sites.length]);
     if (now !== still0) {
-      still0 = now; bits = []; shots = []; stains = []; foes = []; fell = lost ? LOST() : []; phase = lost ? 'fallen' : n ? 'raid' : 'calm';
+      still0 = now; silence(); sortie = null; news = null; bits = []; shots = []; stains = []; foes = []; fell = lost ? LOST() : []; phase = lost ? 'fallen' : n ? 'raid' : 'calm';
       if (lost) { ruins(); remember(true); }
       units = new Map(here.map((u) => [u.id, u]));
       for (const u of here) { // each one at its post, by its rank among those who do the same
@@ -415,45 +537,64 @@ const BASE = (() => {
     if (quiet()) { on = false; last = 0; return; } // work mode
     requestAnimationFrame(loop);
     if (document.hidden || !visible || !canvas.isConnected) { last = now; return; }
+    if (last && now - last > 60e3) WORLD.felt?.('gap', Math.round((now - last) / 60e3)); // the page was hidden: for them, nothing happened
     if (now - filming < 300) { last = now; return; } // a film shows the base: it makes the time go by
     if (now - drawn < 38) return; // about 25 pictures a second: enough, and light
     const dt = Math.min(0.12, (now - (last || now)) / 1000); last = drawn = now;
     tick(dt); draw(); speak(now);
   }
-  const wake = () => { if (quiet()) return still(); still0 = ''; if (!on) { on = true; away = 0; requestAnimationFrame(loop); } };
+  const wake = () => { if (quiet()) return still(); if (still0) WORLD.felt?.('statue'); still0 = ''; if (!on) { on = true; away = 0; requestAnimationFrame(loop); } };
 
   // ---- the operator: one true sentence at a time, and the whole report beside her
   function mood() { if (el) { el.dataset.phase = phase; tell(true); } }
   /** Fresh sentences. She goes on where she was, unless the moment changed (restart). */
   function tell(restart) {
-    const l = WORLD.lines(phase, chosen), key = (x) => x && (x[2] || x[0]), cur = lines[line % (lines.length || 1)], at = l.findIndex((x) => key(x) === key(cur)), whole = cur && typed >= cur[0].length;
+    const l = news && !chosen ? [[news.text, null, 'mission'], ...WORLD.lines(phase, chosen)] : WORLD.lines(phase, chosen), key = (x) => x && (x[2] || x[0]), cur = lines[line % (lines.length || 1)], at = l.findIndex((x) => key(x) === key(cur)), whole = cur && typed >= cur[0].length;
     lines = l;
     if (restart || at < 0) { if (restart || line >= l.length) line = 0; if (l[line][0] !== cur?.[0]) { typed = 0; lineAt = performance.now(); } }
     else { line = at; if (whole) typed = l[at][0].length; else l[at] = cur; } // she finishes her sentence first
     el.querySelector('.status').textContent = WORLD.idle() === null ? WORLD.words.wait : WORLD.words[phase];
-    el.querySelector('.report').replaceChildren(...WORLD.report(phase, chosen, choose));
+    el.querySelector('.report').replaceChildren(...WORLD.report(phase, chosen, choose, squad()));
   }
   function speak(now) {
     if (!lines.length) return;
     const text = lines[line % lines.length][0];
     if (!quiet() && !chosen && now - lineAt > 8000 + text.length * 25) { line++; typed = 0; lineAt = now; return; }
-    if (typed < text.length || talk.textContent !== text.slice(0, typed)) { typed = quiet() ? text.length : Math.min(text.length, typed + 2); talk.textContent = text.slice(0, typed); }
+    const [said, todo] = talk.children;
+    if (typed < text.length || said.textContent !== text) { // the box has its final size at once; a long sentence scrolls by itself
+      typed = quiet() ? text.length : Math.min(text.length, typed + 2); said.textContent = text.slice(0, typed); todo.textContent = text.slice(typed);
+      if (talk.scrollHeight > talk.clientHeight + 2) talk.scrollTop = quiet() ? 0 : Math.max(0, todo.offsetTop - talk.clientHeight + 26);
+    }
     el.querySelector('.bot').classList.toggle('talks', typed < text.length);
   }
   const answer = () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()); // a click on her, or on what she says
-  function choose(id) { chosen = chosen === id ? '' : id; tell(true); if (quiet()) { speak(0); draw(); } }
+  function choose(id) { // the one that is touched speaks too
+    chosen = chosen === id ? '' : id; tell(true);
+    if (quiet()) { speak(0); draw(); return; }
+    const own = chosen && chats().flat().filter((e) => e[0][0] === chosen); if (own?.length) { silence(); play(pick(own)); }
+  }
+
+  /** Somebody without a job card was touched: they answer, and they keep count. */
+  function poke(o) {
+    const who = o.type ? 'skri' : o.id === 'sortie' ? 'pilot' : `m${GUARD.indexOf(o.home)}`, text = WORLD.poke(who, pokes[who] = (pokes[who] ?? -1) + 1), max = 2.6 + text.length * 0.06;
+    if (quiet()) return;
+    silence(); bubbles = [{ role: who, who: () => (guards.includes(o) || foes.includes(o) || o === sortie?.ship ? o : null), text, max, t: max, name: nameOf(who, o) }]; hush = 3;
+  }
 
   // ---- the panel around it
   function build() {
     own = canvas = h('canvas', { role: 'img', 'aria-label': WORLD.words.alt });
     ctx = canvas.getContext('2d');
-    ground = h('div', { class: 'ground', style: `aspect-ratio:${room()}` }, canvas, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT)));
-    talk = h('p', { class: 'talk' });
+    talk = h('p', { class: 'talk' }, h('span', {}), h('span', { class: 'todo' }));
+    radio = h('button', { class: 'radio', title: WORLD.words.go, onclick: answer }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk);
+    ground = h('div', { class: 'ground', style: `aspect-ratio:${room(Math.max(300, innerWidth - 28))}` }, canvas, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT)), radio);
     el = h('section', { class: 'card base' }, h('div', { class: 'plate' }, h('h3', {}, WORLD.words.title), h('div', { class: 'res' })), ground,
-      h('div', { class: 'hud' }, h('button', { class: 'radio', title: WORLD.words.go, onclick: answer }, h('span', { class: 'grow' }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk)), h('div', { class: 'report' })));
+      h('div', { class: 'hud' }, h('div', { class: 'report' })));
+    canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (hover += 1) === 90) WORLD.felt?.('arrow'); });
     canvas.addEventListener('click', (e) => {
-      const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 }))];
-      const hit = all.map((u) => { const [x, y] = px(u.x, u.y, u.z ?? 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id]; }).sort((a, c) => a[0] - c[0])[0];
+      const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 })), ...(WORLD.poke ? [...guards.filter((g) => !g.tank).map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y })), ...foes.map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y, wide: 0.5 })), ...(sortie && sortie.state !== 'away' ? [{ id: 'poke', o: sortie.ship, x: sortie.ship.x, y: sortie.ship.y, z: sortie.ship.z }] : [])] : [])];
+      const hit = all.map((u) => { const [x, y] = px(u.x, u.y, u.z ?? 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id, u.o]; }).sort((a, c) => a[0] - c[0])[0];
+      if (hit && hit[0] < 44 && hit[2]) return poke(hit[2]);
       choose(hit && hit[0] < 44 ? hit[1] : chosen);
     });
     new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas);
@@ -462,8 +603,10 @@ const BASE = (() => {
   /** The whole base always fits: turned upright on a narrow screen, laid out wide elsewhere, even when a Fold opens or closes. */
   function fit() {
     const name = canvas.clientWidth < 560 ? 'tall' : 'wide';
-    if (!canvas.clientWidth || P === PLACES[name]) return;
-    arrange(name); ground.style.aspectRatio = room(); load(); still0 = ''; bits = []; shots = []; stains = []; foes = []; guards = [];
+    if (!canvas.clientWidth) return;
+    if (P === PLACES[name]) { ground.style.aspectRatio = room(canvas.clientWidth); return; }
+    if (told) WORLD.felt?.('shape');
+    arrange(name); ground.style.aspectRatio = room(canvas.clientWidth); load(); still0 = ''; silence(); sortie = null; nextOut = 4; bits = []; shots = []; stains = []; foes = []; guards = [];
     if (phase !== 'calm') ruins();
     if (phase === 'raid') { phase = 'calm'; wave = 1; }
     fell = phase === 'fallen' || phase === 'rebuild' ? LOST() : fell.map((_, i) => ({ x: PREY[i][0], y: PREY[i][1], r: PREY[i][2] * 1.5, max: PREY[i][2] * 1.5 }));
@@ -473,7 +616,9 @@ const BASE = (() => {
   /** New data: who came, who left, what is being built. */
   function update() {
     if (!el || !WORLD.ready()) return;
-    trouble = WORLD.threats(); garage = WORLD.parked();
+    trouble = WORLD.threats(); garage = WORLD.parked(); missions = WORLD.missions?.() || [];
+    if (known && missions.some((m) => !known.includes(m.id))) nextOut = Math.min(nextOut, 1); // something has just started: they leave now
+    known = missions.map((m) => m.id);
     fleet = (WORLD.fleet?.() || []).map((f) => { const old = fleet.find((o) => o.id === f.id) || {}; return { ...f, x: old.x, y: old.y, z: old.z, v: old.v, dir: old.dir, air: old.air, wait: old.wait, size: old.size ?? 1, pad: old.pad, fresh: f.done > old.done ? Math.min(8, f.done - old.done) : old.fresh || 0 }; });
     for (const f of fleet) if (f.state === 'work') f.pad = null; else if (f.pad == null) { f.pad = 0; while (fleet.some((o) => o !== f && o.pad === f.pad)) f.pad++; } // the first free place, kept until it leaves
     if (chosen.startsWith('vast:') && !fleet.some((f) => f.id === chosen)) chosen = '';
@@ -507,7 +652,8 @@ const BASE = (() => {
     wake() { if (el?.isConnected) wake(); },
     /** For the small films: the base as it is now, seen closer. site: 0 to 2, anything else is the command post. */
     film(c, site, units, dt) { filming = performance.now(); if (WORLD.ready()) tick(dt); draw({ canvas: c, ctx: c.getContext('2d'), at: SITES[site] || P.CMD, units }); },
+    tale() { silence(); hush = 0; nextTale = 0; }, // the next chapter, now
     run(seconds, step = 0.05) { for (let t = 0; t < seconds - 1e-6; t += step) tick(step); draw(); return this.now(); }, // for the tests: lets time go by at once
-    now: () => ({ phase, since, units: units.size, guards: guards.length, foes: foes.length, fell: fell.length, sites: sites.map((s) => [s.tag, s.stage]), on }),
+    now: () => ({ phase, since, units: units.size, guards: guards.length, foes: foes.length, fell: fell.length, mission: sortie ? sortie.state : '', tale, said: bubbles.map((b) => b.text), sites: sites.map((s) => [s.tag, s.stage]), on }),
   };
 })();
