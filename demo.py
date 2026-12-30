@@ -30,6 +30,6 @@ def state():
         job = jobs[turn % len(jobs)]
         crew.append({"id": key, "name": name, "project": project, "job": job, "what": TURNS[job][(turn + i) % len(TURNS[job])], "helpers": helpers if job in ("lead", "write") else 0, "min": 4 + i * 6 + int(t / 60)})
     up = lambda a, b, s: min(100, int(a + (b - a) * t / s))
-    builds = [{"project": "orbit", "title": "Orbit Shop 3.0", "pct": up(56, 100, 120)}, {"project": "tidal", "title": "Offline notes", "pct": up(28, 74, ROUND)}, {"project": "fern", "title": "Radar map tiles", "pct": up(4, 48, ROUND)}]
+    builds = [{"project": "orbit", "title": "Orbit Shop 3.0", "goals": ["Three plans instead of five", "Checkout in two steps", "48 tests pass", "Online"], "pct": up(56, 100, 120)}, {"project": "tidal", "title": "Offline notes", "goals": ["Works without a network", "Nothing lost when two people write", "Online"], "pct": up(28, 74, ROUND)}, {"project": "fern", "title": "Radar map tiles", "pct": up(4, 48, ROUND)}]
     cpu = 94 if 95 < t < 130 else 12 if not working else 58 + int(t / 4) % 9
     return {"demo": True, "projects": PROJECTS, "agents": crew, "builds": [b for b in builds if b["pct"] < 100], "cards": CARDS if t > 35 else CARDS[1:], "machine": {"cpu": cpu, "ram": 61}, "garage": GARAGE}

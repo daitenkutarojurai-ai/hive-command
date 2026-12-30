@@ -69,7 +69,7 @@ async function tick() {
     const next = await r.json();
     if (!next.demo) for (const id of answered) if (!next.cards.some((c) => c.id === id)) answered.delete(id); // the same file name may ask again
     if (next.warning && next.warning !== warned) toast(warned = next.warning);
-    next.cards = next.cards.filter((c) => !answered.has(c.id)); next.got = Date.now(); data = next; render();
+    next.cards = next.cards.filter((c) => !answered.has(c.id)); next.got = Date.now(); data = next; render(); CINE.follow();
   } catch (e) { if (data) BASE.update(); else $('#main').replaceChildren(h('p', { class: 'wait' }, 'hive.py does not answer. Start it again in your terminal; this page will find it.')); }
   ticking = false; timer = setTimeout(tick, 2000);
 }

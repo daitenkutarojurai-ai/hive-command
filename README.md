@@ -24,9 +24,15 @@ Python 3.9 or newer. Nothing to install, no account, no API key, and nothing lea
 | Little drones around it | The helpers (subagents) it started |
 | A building that goes up, then takes off | A build you follow, from 0 to 100 % |
 | Machines parked in the garage | Your scheduled jobs (`crontab`) |
+| Night falls | It is evening where you are |
+| A convoy leaves, a tower lights up | A build starts, a build is finished |
 | Raiders from the south | A card marked `alert` waits for you |
 | A giant | Your computer is above 90 % |
 | The base in ruins | No agent is working. The first one back rebuilds it |
+
+When a build starts or ends, a short film plays once beside your own base, live: a convoy at the start, the goals ticked one by one at the end. "No more films" turns them off.
+
+![Mission accomplished: a build is finished and its goals are ticked](docs/film.jpg)
 
 The operator tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
 
@@ -76,8 +82,10 @@ Any script or agent can drop a small file, and it shows up on the page.
 **A build to follow**: `~/.hive-command/builds/<any-name>.json`. Write it again when the number changes, delete it when it is over.
 
 ```json
-{ "project": "orbit-shop", "title": "Orbit Shop 3.0", "pct": 56 }
+{ "project": "orbit-shop", "title": "Orbit Shop 3.0", "pct": 56, "goals": ["Checkout in two steps", "All tests pass", "Online"] }
 ```
+
+`goals` is optional: they are the lines ticked in the film at the end.
 
 Lines like these in your `CLAUDE.md` are enough for your agents to use it:
 
@@ -111,7 +119,7 @@ It watches and it asks. It does not start, stop or change your agents, and it ne
 
 ## How it is made
 
-Two small Python files and four small JavaScript files, no framework, no build step.
+Two small Python files and five small JavaScript files, no framework, no build step.
 
 | File | Role |
 |---|---|
@@ -119,6 +127,7 @@ Two small Python files and four small JavaScript files, no framework, no build s
 | `demo.py` | The made-up studio of `--demo` |
 | `public/base.js` | The base: movement, fights, fall and rebuilding, drawn on a canvas |
 | `public/world.js` | What the base shows and what the operator says |
+| `public/cinema.js` | The two films, at the start and at the end of a build |
 | `public/app.js` | The page around it: the cards and work mode |
 | `public/kit.js` | Small helpers they share |
 
