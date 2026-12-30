@@ -35,10 +35,33 @@ const BASE = (() => {
   const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', fly: 'stage-fly' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
   let el, canvas, ctx, ground, talk, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
-  let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
+  let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, fleet = [], lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
 
   const get = (k, f) => { if (!img[k]) { img[k] = new Image(); img[k].onload = (e) => { e.target.whole = true; if (quiet() && el?.isConnected) draw(); }; img[k].onerror = () => { delete img[k]; setTimeout(() => get(k, f), 4000); }; img[k].src = `/art/${f}.webp${ART}`; } };
   const load = () => { for (const [k, f] of Object.entries(files)) get(k, f); for (const [k, f] of Object.entries(scenery)) get(k + P.end, f + P.end); };
+  // the rented machines: ships in the sky, each above the site it works for. A light under it = it renders; a spark falls for each picture that comes back
+  const ship = new Image(); ship.src = 'data:image/svg+xml,' + encodeURIComponent(USE_SHIP.replace(/<g class="load">.*<\/g>/s, '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="222" height="132" '));
+  function berth(f) {
+    const mates = fleet.filter((o) => o.site === f.site && (o.state === 'work') === (f.state === 'work')), i = mates.indexOf(f), at = f.state === 'work' && SITES[f.site] ? SITES[f.site] : [P.CMD[0] + 6.5, P.CMD[1] - 1];
+    return { x: Math.min(W / 2 / S - 1.6 - (mates.length - 1 - i) * 2, at[0] + (i - (mates.length - 1) / 2) * 2), y: at[1] + 0.6, z: 6.6 + (i % 2) * 1.5 };
+  }
+  function sail(dt) {
+    for (const f of fleet) {
+      const to = berth(f), k = quiet() ? 1 : Math.min(1, dt * 1.6);
+      f.x = (f.x ?? P.EDGES[0][0]) + (to.x - (f.x ?? P.EDGES[0][0])) * k; f.y = (f.y ?? to.y) + (to.y - (f.y ?? to.y)) * k; f.z = (f.z ?? 11) + (to.z - (f.z ?? 11)) * k;
+      if (f.fresh > 0 && (f.wait = (f.wait || 0) - dt) <= 0) { f.fresh--; f.wait = 0.35; bits.push({ x: f.x + near(0.3), y: f.y, z: f.z - 0.7, vx: 0, vy: 0, vz: -2, t: 1, max: 1, c: '#fff2c4', r: 7 }); }
+    }
+  }
+  function ships() {
+    for (const f of fleet) {
+      if (f.x == null) continue;
+      const sway = quiet() ? 0 : 0.12 * Math.sin(clock * 1.8 + f.n * 2), [x, y] = px(f.x, f.y, f.z + sway), [gx, gy] = px(f.x, f.y);
+      if (f.state === 'work') { const g = ctx.createLinearGradient(0, y, 0, gy); g.addColorStop(0, '#8fe6ff88'); g.addColorStop(1, '#8fe6ff08'); ctx.fillStyle = g; ctx.globalAlpha = quiet() ? 0.7 : 0.6 + 0.3 * Math.sin(clock * 4 + f.n); ctx.beginPath(); ctx.moveTo(x - 14, y + 14); ctx.lineTo(x + 14, y + 14); ctx.lineTo(gx + 40, gy); ctx.lineTo(gx - 40, gy); ctx.fill(); ctx.globalAlpha = 1; }
+      if (ship.complete && ship.naturalWidth) { ctx.globalAlpha = f.state === 'work' ? 1 : 0.65; ctx.drawImage(ship, x - 62, y - 37, 124, 74); ctx.globalAlpha = 1; }
+      glow(f.x, f.y, f.z + sway + 0.5, f.state === 'work' ? '#7be08a' : f.state === 'boot' ? '#f0913c' : '#56c7ea', 16, 0.9);
+      if (f.id === chosen) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, y, 74, 44, 0, 0, 7); ctx.stroke(); }
+    }
+  }
   const ruins = () => get('ruins' + P.end, 'ruins' + P.end), scene = (k) => img[k + P.end]; // the pictures that depend on the arrangement
   const ready = (k) => (/^(map|ruins|s\d)$/.test(k) ? scene(k) : img[k])?.whole; // the ground pictures of this arrangement, not of the other one
   const seed = (s) => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -295,6 +318,7 @@ const BASE = (() => {
       if (Math.random() < 0.7) puff(x + near(2.5), y - 0.8, 0.2, '#c9a98a');
     });
     if (!still && alive && Math.random() < 0.12 && !broken(...P.PLANT)) puff(P.PLANT[0] - pick([1.55, 0.6]), P.PLANT[1] + 0.7, 3.7, '#9fc98a');
+    ships();
     for (const s of shots) {
       const [x1, y1] = px(s.a.x, s.a.y, 1), [x2, y2] = px(s.b.x, s.b.y, 0.6);
       if (s.spit) { const t = 1 - s.t / s.max; glow(s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, 1.2 + Math.sin(t * 3.14) * 1.4, '#a8e02a', 26, 1); continue; }
@@ -309,6 +333,7 @@ const BASE = (() => {
     if (alive && phase !== 'rebuild') {
       const taken = [], put = (...what) => label(taken, ...what);
       sites.forEach((s, i) => { if (broken(...SITES[i])) return; const [x, y] = px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4); put(s.lift > 0 ? WORLD.words.done : s.tag, x, y, s.stage || s.lift > 0 ? s.color : '#6d7c85', s.lift > 0 ? '' : [s.team, s.pct == null ? '' : `${s.pct} %`, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · '), s.lift > 0 || s.pct == null ? null : s.pct); });
+      for (const f of fleet) if (f.x != null) { const [x, y] = px(f.x, f.y, f.z + (P.end ? 1.35 : 0.75)); put(f.tag, x, y, f.color, f.sub, f.pct); }
       for (const u of units.values()) if (!(u.inside > 0)) { const [x, y] = px(u.x, u.y, 2.75); put(u.tag, x, y, u.color || '#9fb0ba'); }
     }
     if (phase === 'siege' || (trouble.big && phase === 'raid')) { ctx.fillStyle = `rgba(255,50,20,${0.04 + 0.05 * slow})`; ctx.fillRect(0, 0, W, H); }
@@ -316,7 +341,7 @@ const BASE = (() => {
 
   // ---- time
   function tick(dt) {
-    clock += dt; story(dt); post();
+    clock += dt; story(dt); post(); sail(dt);
     for (const u of [...units.values()]) step(u, dt);
     fight(dt);
     for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (!b.puff && !b.flash) b.vz -= 7 * dt; }
@@ -342,7 +367,7 @@ const BASE = (() => {
       if (lost) for (let i = 0; i < 11; i++) put(i ? 'z' : 'b', (((i * 7) % 36) / 18 - 1) * P.ROAM[0], (((i * 5) % 15) / 7.5 - 1) * P.ROAM[1], i % 8); else for (let i = 0; i < Math.min(5, n * 2); i++) put(i < t.spit ? 'y' : 'z', NEST[0] + 0.4 - (i % 3) * 2.4 - (i > 2 ? 1.2 : 0), NEST[1] + (i > 2 ? 2.5 : -1.4), 5);
       mood();
     }
-    draw(); speak(performance.now());
+    sail(1); draw(); speak(performance.now());
   }
   function loop(now) {
     if (!canvas.isConnected) { if (++away > 60) { on = false; last = 0; return; } } else away = 0; // the page may put it back a moment later
@@ -384,8 +409,8 @@ const BASE = (() => {
     el = h('section', { class: 'card base' }, h('div', { class: 'plate' }, h('h3', {}, WORLD.words.title), h('div', { class: 'res' })), ground,
       h('div', { class: 'hud' }, h('button', { class: 'radio', title: WORLD.words.go, onclick: () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()) }, h('span', { class: 'portrait' }, art(BOT)), h('span', { class: 'grow' }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk)), h('div', { class: 'report' })));
     canvas.addEventListener('click', (e) => {
-      const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 }))];
-      const hit = all.map((u) => { const [x, y] = px(u.x, u.y, 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id]; }).sort((a, c) => a[0] - c[0])[0];
+      const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 }))];
+      const hit = all.map((u) => { const [x, y] = px(u.x, u.y, u.z ?? 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id]; }).sort((a, c) => a[0] - c[0])[0];
       choose(hit && hit[0] < 44 ? hit[1] : chosen);
     });
     new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas);
@@ -406,6 +431,8 @@ const BASE = (() => {
   function update() {
     if (!el || !WORLD.ready()) return;
     trouble = WORLD.threats(); garage = WORLD.parked();
+    fleet = WORLD.fleet().map((f) => { const old = fleet.find((o) => o.id === f.id) || {}; return { ...f, x: old.x, y: old.y, z: old.z, wait: old.wait, fresh: f.done > old.done ? Math.min(8, f.done - old.done) : old.fresh || 0 }; });
+    if (chosen.startsWith('vast:') && !fleet.some((f) => f.id === chosen)) chosen = '';
     if (chosen.startsWith('pad:') && !garage.some((t) => 'pad:' + t.key === chosen)) chosen = '';
     el.querySelector('.res').replaceChildren(...WORLD.resources());
     const idle = WORLD.idle();
@@ -427,7 +454,7 @@ const BASE = (() => {
       const old = was[i] || {}, stage = s.pct != null ? (s.pct < 25 ? 1 : s.pct < 60 ? 2 : s.pct < 95 ? 3 : 4) : s.title ? 2 : s.busy ? 1 : 0;
       return { ...s, stage, lift: old.title && old.pct >= 90 && old.title !== s.title && !s.titles.includes(old.title) && !quiet() ? 6 : old.lift || 0 }; // done: gone from the list, not just overtaken by another one
     });
-    if (chosen && !here.has(chosen) && !/^(pad:|site)/.test(chosen)) chosen = '';
+    if (chosen && !here.has(chosen) && !/^(pad:|site|vast:)/.test(chosen)) chosen = '';
     tell();
   }
   return {
