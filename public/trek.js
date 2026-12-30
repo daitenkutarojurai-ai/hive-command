@@ -9,8 +9,22 @@
 const AIR = { by: '', at: 0, busy: (me) => !!AIR.by && AIR.by !== me && Date.now() - AIR.at < 1500, take(me) { AIR.by = me; AIR.at = Date.now(); }, free(me) { if (AIR.by === me) AIR.by = ''; } };
 /** The faces of everybody who speaks: one picture, six by six (art3d/faces.sh). */
 const FACE = { all: 'op fl kim vas doc bb marshal queen hood brute gold bug mother ship robot tank m0 m1 m2 m3 m4 m5 m6 m7 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11'.split(' '), put(el, key) { const i = Math.max(0, FACE.all.indexOf(key)); el.style.backgroundPosition = `${(i % 6) * 20}% ${Math.floor(i / 6) * 20}%`; } };
+/** The radio: one panel for everybody who speaks and is not the operator, at the base or on the road: a big face, a name, the words; the last ones said stay under them. The operator keeps her own corner, always (base.js: COMMS.her). */
+const COMMS = (() => {
+  let el, by = '', last = null, past = [];
+  return {
+    her: null, busy: () => !!by,
+    say(from, { face, name, text, color }) {
+      if (last) past = [last, ...past].slice(0, 7); last = { name, text, color }; by = from; if (!el) return;
+      const [mug, who, words, before] = el.children; el.classList.add('on'); el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); el.style.setProperty('--w', color || '#6fb3dc'); FACE.put(mug, face); who.replaceChildren(h('b', {}, name), h('small', {}, QUEST.words.air[from]));
+      words.textContent = text; before.replaceChildren(...past.map((x) => h('p', { style: `--w:${x.color || '#6fb3dc'}` }, h('b', {}, x.name), ' ', x.text)));
+    },
+    end(from) { if (by !== from) return; by = ''; el?.classList.remove('on'); if (el) el.children[1].lastChild.textContent = QUEST.words.air.off; },
+    view() { if (!el) { el = h('div', { class: 'comms', 'aria-live': 'off' }, h('i', { class: 'face' }), h('div', { class: 'id' }, h('b', {}, QUEST.words.air.none), h('small', {}, QUEST.words.air.off)), h('p', { class: 'words' }), h('div', { class: 'past' })); FACE.put(el.firstChild, 'm7'); } return el; },
+  };
+})();
 const TREK = (() => {
-  const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180), LAP = 48, DEEP = 1360, ART = '?v=10', PACE = 2.5;
+  const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180), LAP = 48, DEEP = 1360, ART = '?v=12', PACE = 2.5;
   // sheets: file, columns, size on the ground, height of the middle. things: file, width, height, height of the middle (in units)
   const SHEET = { fl: ['flame', 5, 3.3, 0.95], m: ['marines', 6, 3.3, 0.95], doc: ['medic', 5, 3.3, 0.95], bb: ['titan', 6, 8, 2], z: ['bugs', 4, 3.6, 0.7], y: ['spitters', 4, 3.6, 0.95], b: ['beast', 5, 6.4, 1.2], g: ['knight', 6, 4.4, 1.3], s: ['strider', 5, 5.2, 1.2], ship: ['ships', 2, 6.6, 0.95], w: ['workers', 14, 3.3, 0.95],
     marshal: ['marshal', 4, 3.3, 0.95], queen: ['queen', 4, 4.2, 1.3], hood: ['hood', 4, 3.6, 1.15], brute: ['brute', 4, 4, 1.1] };
@@ -25,7 +39,7 @@ const TREK = (() => {
     [[-24, -3], [-19, 3.5], [-13, 6.5], [-7, 3.5], [-3, -3.5], [2.5, -6.8], [8, -3.5], [11.5, 3], [16, 6.2], [20.5, 2.5]],
     [[-24, 3], [-19, 6.6], [-13.5, 3], [-10, -3.2], [-4.5, -6.6], [1, -3.2], [4.5, 2.8], [9.5, 6.6], [14.5, 2.4], [17.5, -1.8], [20.8, -1]],
     [[-24, -6], [-18.5, -3], [-15, 3.2], [-10, 6.6], [-4.5, 3.6], [-1, -2.6], [4, -6.6], [9.5, -3.6], [12.5, 2.4], [16.5, 4.8], [20.5, -0.5]],
-    [[-24, 0], [-20, -5], [-15, -6.6], [-10, -2.5], [-6.5, 3.4], [-1, 6.8], [4.5, 3.4], [8, -3], [13, -6.4], [18, -2.6], [21, 1.8]]], RIVER = [[-5, 0.2], [2.9, 0.2], [11, -0.6], [-8.4, 0.3]], SHINE = ['', '#8fd8ff', '#35b6ff', '#ff8a2c'];
+    [[-24, 0], [-20, -5], [-15, -6.6], [-10, -2.5], [-6.5, 3.4], [-1, 6.8], [4.5, 3.4], [8, -3], [13, -6.4], [18, -2.6], [21, 1.8]]], RIVER = [[-5, 0.2], [2.9, 0.2], [11, -0.6], [-8.4, 0.3]], SHINE = ['#ff8a2c', '#9bd62a', '#35b6ff', '#a8e02a'];
   const maps = [], stream = (k, y) => RIVER[k][0] + 1.4 * Math.sin(0.24 * (y - RIVER[k][1]));
   function map(k) {
     if (maps[k]) return maps[k];
@@ -44,7 +58,7 @@ const TREK = (() => {
   /** The next clearing, at least that far. */
   function clearing(least = 7) { const { spots, long } = map(land); for (let lap = Math.floor(X / long); ; lap++) for (const c of spots) if (c.s + lap * long >= X + least) return { s: c.s + lap * long, x: c.x + lap * LAP, y: c.y }; }
 
-  let el, canvas, ctx, head, sub, asked, on = false, visible = false, last = 0, drawn = 0, clock = 0, saved = 0;
+  let el, canvas, ctx, head, asked, spoke = null, on = false, visible = false, last = 0, drawn = 0, clock = 0, saved = 0;
   let land = 0, X = 4, cx = -20, cy = 0, slow = 1, march = false, halt = Infinity, crew = [], people = [], foes = [], things = [], bits = [], shots = [], ship = null, target = null, said = null, shown = '', veil = 0, goal = null, since = 0, plot = null, turn = 0, k = 0.5, vw = 800, vh = 700, front = 0, gaze = null, choice = null, lastAsk = -60, storm = 0, sky = 0;
   let away = false, order = null, live = false, tune = 0, chase = false; // away: from the order of the base until the ship has them back · live: this screen follows them · tune: the picture comes in
 
@@ -262,11 +276,11 @@ const TREK = (() => {
     if (o.kick > 0 && !o.npc && o.kind !== 'fl') { const a = (-o.dir * Math.PI) / 4, r = o.kind === 'bb' ? 2.6 : 1.35; glow(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, o.kind === 'bb' ? 3.5 : 1.05, '#ffd24a', o.kind === 'bb' ? 80 : 32, 0.95); }
   }
   const dark = () => { const d = new Date(), t = window.BASE_HOUR ?? d.getHours() + d.getMinutes() / 60; return t >= 21.5 || t < 6 ? 1 : t >= 18.5 ? (t - 18.5) / 3 : t < 8 ? (8 - t) / 2 : 0; };
-  const DUST = ['#8a6a35', '#5c6a3a', '#1c3440', '#7a3a1c'];
-  /** The weather of the land: sand, rain, sparks or embers. */
+  const DUST = ['#4a3a28', '#2c3230', '#141c24', '#3a1710'];
+  /** The weather of the land: ash, acid rain, sparks or spores. */
   function weather() {
-    if (sky < 0.03) return; const n = [34, 70, 40, 36][land], loop = (v, m) => ((v % m) + m) % m; ctx.fillStyle = ['rgba(196,150,84,.2)', 'rgba(16,34,52,.3)', 'rgba(10,60,90,.14)', 'rgba(90,30,8,.2)'][land]; ctx.globalAlpha = sky; ctx.fillRect(0, 0, vw, vh);
-    ctx.strokeStyle = ['#ecd3a0', '#c5def0', '#5fd0ff', '#ff9a2c'][land]; ctx.lineWidth = [3, 2, 3, 5][land]; ctx.globalAlpha = sky * [0.34, 0.42, 0.5, 0.75][land]; ctx.beginPath();
+    if (sky < 0.03) return; const n = [34, 70, 40, 36][land], loop = (v, m) => ((v % m) + m) % m; ctx.fillStyle = ['rgba(70,52,34,.3)', 'rgba(22,40,18,.28)', 'rgba(10,60,90,.14)', 'rgba(60,70,10,.16)'][land]; ctx.globalAlpha = sky; ctx.fillRect(0, 0, vw, vh);
+    ctx.strokeStyle = ['#ffb070', '#b9e07a', '#5fd0ff', '#c8f05a'][land]; ctx.lineWidth = [3, 2, 3, 5][land]; ctx.globalAlpha = sky * [0.34, 0.42, 0.5, 0.75][land]; ctx.beginPath();
     for (let i = 0; i < n; i++) { const a = i * 97.31, b = i * 61.7, v = 1 + (i % 5) * 0.16, [x, y, dx, dy] = [[loop(a * 7 - clock * 900 * v, vw + 300) - 150, loop(b * 5 + clock * 60, vh), 90, -7], [loop(a * 7 - clock * 260 * v, vw + 60) - 30, loop(b * 9 + clock * 1100 * v, vh + 60) - 30, -9, 38], [loop(a * 7 + 10 * Math.sin(clock + i), vw), loop(b * 9 + clock * 150 * v, vh), 0, 12], [loop(a * 7 + clock * 70 * v, vw), loop(b * 9 - clock * 90 * v, vh), 3, -3]][land]; ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); }
     ctx.stroke(); ctx.globalAlpha = 1;
   }
@@ -310,7 +324,8 @@ const TREK = (() => {
     if (choice) asked.style.setProperty('--left', `${(100 * Math.max(0, choice.left)) / choice.max}%`);
     const f = goal || {}, idle = facts()?.idle, now = JSON.stringify([f.title, f.pct, said, idle, choice?.list, live, away]); if (now === shown) return; shown = now;
     el.classList.toggle('home', !live); head.children[1].textContent = !live ? QUEST.words[away ? 'signal' : 'home'] : QUEST.words.to({ ...f, idle: idle || !f.title }) + (f.pct == null || idle ? '' : `, ${f.pct} %`); head.children[2].style.setProperty('--pct', `${idle ? 0 : f.pct ?? 0}%`); head.children[2].hidden = f.pct == null || !!idle; el.style.setProperty('--c', f.color || '#ff9a2c');
-    sub.classList.toggle('on', !!said); if (said) { const o = body(said.who), who = said.who.replace(/^gold\d$/, 'gold'); FACE.put(sub.children[0], who === 'radio' ? 'op' : o?.face || who); sub.children[1].children[0].textContent = o?.name || QUEST.names[who] || ''; sub.children[1].children[1].textContent = said.text; sub.dataset.who = who === 'fl' ? 'fl' : o?.npc ? 'npc' : ''; }
+    if (said !== spoke) { spoke = said; const o = said && body(said.who), who = said?.who.replace(/^gold\d$/, 'gold'); // the operator answers from her corner, the others are on the radio
+      COMMS.her?.(who === 'radio' ? said.text : ''); if (!said || who === 'radio') COMMS.end('trek'); else COMMS.say('trek', { face: o?.face || who, name: o?.name || QUEST.names[who] || '', text: said.text, color: who === 'fl' ? '#ff9a2c' : o?.npc ? '#ffd24a' : '#5fd0ff' }); }
     asked.replaceChildren(...(choice?.list || []).map(([key, text]) => h('button', { onclick: () => { if (choice) choice.got = key; } }, text))); asked.classList.toggle('on', !!choice);
   }
   function loop(now) {
@@ -322,9 +337,9 @@ const TREK = (() => {
   function view() {
     if (el) return el;
     const open = () => WORLD.diary?.(); canvas = h('canvas', { 'aria-hidden': 'true', onclick: open }); ctx = canvas.getContext('2d'); head = h('button', { class: 'to', onclick: open }, h('b', {}, QUEST.words.trek), h('span', {}), h('i', {}));
-    sub = h('div', { class: 'sub', 'aria-live': 'off' }, h('i', { class: 'face' }), h('p', {}, h('b', {}), h('span', {}))); asked = h('div', { class: 'ask' });
+    asked = h('div', { class: 'ask' });
     const roll = h('div', { class: 'roll', onclick: open }, MEN.map(([who]) => { const f = h('i', { class: 'face' }); FACE.put(f, who); return h('span', {}, f, h('b', {}, QUEST.names[who])); })); // the squad, while it is at the base
-    el = h('div', { class: 'trek home' }, canvas, roll, head, asked, sub); cx = near(20); for (const s of FIRST) get(SHEET[s][0]); for (const t of ['spire', 'camp']) get(t);
+    el = h('div', { class: 'trek home' }, canvas, roll, head, asked); cx = near(20); for (const s of FIRST) get(SHEET[s][0]); for (const t of ['spire', 'camp']) get(t);
     new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas); return el;
   }
   return { view, wake, memo, met: () => memo.met, again() { memo.ep = 0; turn = 0; save(); }, at(n, ep) { turn = n; if (ep != null) memo.ep = ep; plot = null; away = true; order = { key: null }; },

@@ -43,15 +43,17 @@ When a build starts or ends, a short film plays once beside your own base, live:
 
 The operator, at the bottom left of the base, tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
 
-The others talk too: workers say what they are really doing, soldiers complain about the sand, the swarm has opinions. And something is going on. Milo, a recruit, has noticed that time skips when nobody is looking. The story goes on from one visit to the next, and most of what they find strange is true of the page. Touch a soldier: they answer.
+The others talk too: workers say what they are really doing, soldiers complain about everything, the swarm has opinions. And something is going on. Milo, a recruit, has noticed that time skips when nobody is looking. The story goes on from one visit to the next, and most of what they find strange is true of the page. Touch a soldier: they answer.
 
-Every agent has a character, always the same one: a poet, a pessimist, somebody who knows the rule book by heart. Whoever speaks shows their face beside their words, so nothing covers the base.
+Every agent has a character, always the same one: a poet, a pessimist, somebody who knows the rule book by heart. The operator never leaves her corner. Everybody else speaks in the radio panel beside the base, with their face, their name, where they are and the last lines, so nothing covers the scene.
+
+The view comes a little closer to whoever speaks or to a ship that leaves, by itself; **Auto** turns that off. **+** and **−** zoom, drag to move, and a small map shows where you are. At most a few guards and workers are drawn at the same time: enough to follow, and the lists under the base name them all.
 
 ## The expedition
 
-![The base, and beside it the squad in front of the golden wardens, waiting for an order](docs/expedition.jpg)
+![The base in orbit, and beside it the squad on its expedition, waiting for an order](docs/expedition.jpg)
 
-Five soldiers walk out of the command post, board a dropship and leave the base. From there the second screen follows them: the landing, the winding road, the bridge, the nests, the way back. Where they go, what they fight and when they rest all come from your real work. Sometimes they ask you for an order, and you have fifteen seconds to choose: attack a nest or sneak past it, look at what waits for you or leave it for later. Without an answer, they decide.
+Five soldiers walk out of the command post, board a dropship and leave the base. From there the second screen follows them: the landing, the winding road, the bridge, the nests, the way back. Each project has its own land: a temple under the ash with a river of fire, a town the swarm is eating, a station over the void, the living world of the swarm. Where they go, what they fight and when they rest all come from your real work. Sometimes they ask you for an order, and you have fifteen seconds to choose: attack a nest or sneak past it, look at what waits for you or leave it for later. Without an answer, they decide.
 
 Twenty-eight short episodes are told on the way, one after the other, from one visit to the next. They meet people too. One at a time, those people come and stay at the base for a while, tired and not very polite. Click the screen to open the journal.
 

@@ -12,52 +12,50 @@
 const BASE = (() => {
   const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180);
   // Two arrangements of the same base: wide for a computer or an open Fold, tall for a phone held upright. Same places as in art3d/base.py.
-  // PREY: what the swarm destroys, in this order: x, y, size
-  // FILL: share of the width taken by the base, against the right edge; the operator is shown in the free corner, on the desert around (room).
+  // PREY: what the swarm destroys, in this order: x, y, size. DECK: the outline of the platform: around it, the void (sky.webp). The operator is over the void, in the free corner.
   // LZ, RAMP, CALL, AWAY: where the dropship lands, the side of its ramp, the way there from the door, and where it comes from. SEA: where it goes out with the squad, towards the small screen. WALKER: where the walker of the squad waits.
-  // SIDE, DOWN: how far the ground pictures go past the base, left and below (art3d/base.py, edges).
   // HIVE: where the mothership hovers. STATUE: x, y, size: alone on free ground, nothing in front of it, no name over it. WALK: where the guest strolls, JOIN: where they arrive on it.
   const PLACES = {
-    wide: { end: '', W: 2600, H: 1180, FILL: 0.89, SIDE: 336, DOWN: 300, CMD: [-5, 4], PLANT: [10.5, 6.2], PIPE: [[1706, 322], [1235, 341]], SITES: [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], PAD: [-17.9, -8.9], NEST: [22.4, -13.4], ROAM: [23, 11], FRONT: -12, PORT: [8, 13.8], RADAR: [-22, 11.8], BARRACKS: [22.2, 5.8], HIVE: [8, 12.6, 0.6], STATUE: [21.3, -3, 0.9], JOIN: 3, WALK: [[2.4, 4.4], [1.8, 0.4], [-0.6, -1.5], [-2.8, -3.2], [-2.9, -8.2], [-2.6, -11.8], [1.2, -11.2], [6.4, -10], [11.2, -10], [17.2, -10.2]], LZ: [-13.4, -4.4], RAMP: 1, CALL: [[-8.8, -3.1]], AWAY: [-36, 0], SEA: [31, -4], WALKER: [-10.9, -1.9],
-      GEMS: [[-19.4, 4.8], [-17.8, 6.6], [-20, 2.2], [-18.8, -0.2], [-16.2, 7.8], [-17.8, -2.6], [-22.6, 5.6], [-23.4, 2]], LAMPS: [[-13, 4.4], [-10.6, -4.4], [-2.7, -7.7], [14.6, 1], [24.6, -1], [-19.6, 9.4], [-5, -13.2], [20.4, -8.8]], BLUE: [[3.6, 1], [-20.8, -6.6], [18.2, 12.4]],
-      DEPOTS: [[1.6, 7, 6], [4.2, 7.4, 6]], GUARD: [[14.6, -11.4], [18, -9.6], [10.8, -11.2], [6.4, -12.6], [2.4, -11.8], [-1.6, -11.6], [22.6, -7.8], [17, -13]], TANK: [[4.6, -8.6], [12.4, -12.6]], OUT: [[-2.7, -3.6], [-2.4, -8.6]],
-      EDGES: [[26.6, 2.5], [14, 17.6], [-9, -17.6], [-33.5, -5]], PREY: [[14.6, -15, 2.4], [15.2, -4.6, 3.6], [22.2, 5.8, 3.6], [8.2, -4.6, 3.6], [12.4, 13.8, 4], [10.5, 6.2, 3.6], [3.6, 13.8, 4], [1.2, -4.6, 3.6], [-22, 11.8, 2.4], [-12.4, -8.8, 5], [-5, 4, 6]],
-      ROAD: { gem: [[-10.4, -2.6]], gas: [[8.9, 0.4], [6.2, -0.9], [1.6, -0.6], [-0.6, -1.5]], depot: [[1, 4.8], [0.6, 0.2], [-0.6, -1.5]], site: [[-2.4, -7.9], [-2.6, -3.4]] } },
-    tall: { end: '-tall', W: 1440, H: 1640, FILL: 0.9, SIDE: 176, DOWN: 400, CMD: [-3.8, 10], PLANT: [8.6, 8.8], PIPE: [[1030, 440], [950, 406], [860, 386], [712, 392]], SITES: [[-7.6, -2.6], [0, -2.6], [7.6, -2.6]], PAD: [-10.4, -9.7], NEST: [11, -20.4], ROAM: [12, 21], FRONT: -16, PORT: [1.6, 20.6], RADAR: [-11.6, 20.2], BARRACKS: [-9.8, -18.8], HIVE: [1.6, 19.7, 0.6], STATUE: [3.7, 3.1, 0.8], JOIN: 3, WALK: [[1, 6.9], [0.6, 4.6], [-1.4, 3.6], [-3.7, 1.5], [-3.8, -6.4], [2.8, -8.2], [3.8, -11.4], [1.2, -13.6], [-3.4, -13.8]], LZ: [7.6, -10.8], RAMP: -1, CALL: [[-3.8, 1.5], [-3.8, -6.6], [2.6, -8.4]], AWAY: [18.5, -6], SEA: [3, -42], WALKER: [11, -6.8],
-      GEMS: [[-10.7, 13.4], [-9.2, 15.6], [-11.2, 11], [-11, 8.4], [-7.2, 16.2], [-11, 3.6], [-13, 9.8], [-13, 14.6]], LAMPS: [[-11.5, 0.9], [2.7, 9], [-2.5, -7.4], [4.2, -8.2], [11.3, -8.8], [-5.6, -16.6], [3, -21.8]], BLUE: [[11.4, 4.6], [-11.4, -6.9], [11.2, 18.6]],
-      DEPOTS: [[2.9, 14.2, 6], [5.5, 14.6, 6]], GUARD: [[7, -14.6], [10, -13.6], [3.6, -13.6], [0.6, -15.6], [-2.8, -15.2], [-5.4, -13.2], [11.6, -8], [8, -17.4]], TANK: [[2.6, -8], [4.4, -16.4]], OUT: [[-3.8, 1.5], [-3.8, -6.6]],
-      EDGES: [[14.6, 2], [6, 25], [-3, -27], [-17, -4.6]], PREY: [[6, -19.4, 2.4], [7.6, -2.6, 3.6], [-9.8, -18.8, 3.6], [0, -2.6, 3.6], [5.6, 20.6, 4], [8.6, 8.8, 3.6], [-2.4, 20.6, 4], [-7.6, -2.6, 3.6], [-11.6, 20.2, 2.4], [-4.9, -9.6, 5], [-3.8, 10, 6]],
-      ROAD: { gem: [[-8.6, 2.6]], gas: [[7.4, 2.8], [4.2, 0.4], [0.8, 1.2], [-1.4, 3.4]], depot: [[2.4, 12.6], [1.2, 7.4], [-1.2, 3.8]], site: [[-3.8, -6.1], [-3.8, 1.5]] } },
+    wide: { end: '', W: 2200, H: 1080, CMD: [-9.5, 5], PLANT: [1.4, 9], PIPE: [[1040, 212], [905, 239], [775, 226]], SITES: [[2, -3.6], [9, -3.6], [16, -3.6]], NEST: [20.2, -12], ROAM: [18, 11], FRONT: -11, PORT: [12, 10.6], RADAR: [-19.4, 12.8], HIVE: [12, 10.6, 0.9], STATUE: [19.4, 3.7, 0.8], JOIN: 2, WALK: [[-3, 6.4], [-3.2, 2.4], [-3.3, -1.8], [-3.3, -6.9], [1, -8.6], [5, -9.2], [9, -9.4], [13, -9.2], [16.6, -8.4]], LZ: [-15.6, -3.9], RAMP: 1, CALL: [[-9.8, -3.4]], AWAY: [-31, 2], SEA: [30, -2], WALKER: [-7, -5.8],
+      DECK: [[-24, 15], [-24, -6.6], [-22.4, -8], [-4.2, -8], [-0.4, -13.9], [24, -13.9], [24, 6.4], [6.6, 6.4], [5.2, 8.2], [5.2, 13.6], [3.8, 15]],
+      GEMS: [[-19.6, 7], [-18, 8.8], [-20.2, 4.6], [-18.6, 2.6], [-16.6, 10.6], [-20.6, 9.4]], LAMPS: [[-14.6, -0.4], [-4.2, -6.9], [12.6, 2.8], [-4.6, 6.6], [12.5, -8.6]], BLUE: [[5.4, 3.2], [-20.6, -6.6], [20.6, -7.4]],
+      DEPOTS: [[-3, 8.5, 6], [-1.3, 12.6, 4]], GUARD: [[5.4, -9.6], [13.4, -9.6], [9.6, -10.8], [1.6, -9.4], [16.8, -8.6], [7.4, -11.8], [11.6, -12], [3.4, -11.6]], TANK: [[-3.2, -6.8], [12.4, -11.4]], OUT: [[-9.6, -2.2], [-3.4, -2.2], [-3.2, -7.4]],
+      EDGES: [[23, 1], [8, -13.4], [-4.8, -7.6], [-23, -3]], PREY: [[16, -3.6, 3.6], [9, -3.6, 3.6], [12, 10.6, 4.6], [1.4, 9, 3.6], [2, -3.6, 3.6], [-19.4, 12.8, 2.6], [-15.6, -3.9, 4], [-9.5, 5, 6]],
+      ROAD: { gem: [[-15, 0.8], [-12.8, -1.6]], gas: [[-0.6, 5.4], [-3, 3.6], [-3.3, -1.7]], depot: [[-3.2, 5], [-3.3, -1.7]], site: [[-3.2, -7.2], [-3.3, -1.9]] } },
+    tall: { end: '-tall', W: 1100, H: 1480, CMD: [-5, 11.5], PLANT: [7.4, 7.9], PIPE: [[800, 422], [670, 389], [520, 342]], SITES: [[-7, -3.6], [0, -3.6], [7, -3.6]], NEST: [9.2, -12.2], ROAM: [9, 11], FRONT: -10.5, PORT: [5.6, 16.4], RADAR: [-9, 19.4], HIVE: [5.6, 16.4, 0.9], STATUE: [-8.3, -11.2, 0.62], JOIN: 0, WALK: [[-3.5, 1.4], [-3.5, -7.4], [-0.6, -8.2], [2.4, -8.6], [5.4, -8.4], [2.6, -11.8], [-1, -12.6], [-4.4, -12]], LZ: [1, 6.4], RAMP: -1, CALL: [[-3.4, 4.6]], AWAY: [16, 9], SEA: [3, -36], WALKER: [6.6, -9.4],
+      DECK: [[-13, 24], [-13, -12.6], [-10.6, -14.4], [4.4, -14.4], [6.2, -15.6], [13, -15.6], [13, 11.6], [1.4, 11.6], [0.3, 13], [0.3, 24]],
+      GEMS: [[-9.8, 6.6], [-8.3, 5.2], [-9.9, 3.8], [-10.2, 8.6], [-7.7, 3.4], [-9, 2.4]], LAMPS: [[-3.4, 0.9], [-10.4, -8.4], [3.8, -8.6]], BLUE: [[3.6, 1], [10.2, 3.4]],
+      DEPOTS: [[-2.8, -12.3, 6], [0.2, -12.5, 6]], GUARD: [[2.8, -9], [5.2, -10.6], [-5.2, -8.6], [3, -12.8], [0.4, -9], [-1.4, -8.8], [8.8, -8.4], [5, -13]], TANK: [[2.4, -8.4], [4.6, -12.8]], OUT: [[-3.5, 1.5], [-3.5, -7.4]],
+      EDGES: [[10.6, -6], [0, -14], [-10.6, -9], [10.8, 9]], PREY: [[7, -3.6, 3.6], [0, -3.6, 3.6], [5.6, 16.4, 4.6], [7.4, 7.9, 3.6], [-7, -3.6, 3.6], [-9, 19.4, 2.6], [1, 6.4, 3.4], [-5, 11.5, 6]],
+      ROAD: { gem: [[-6.6, 4.8]], gas: [[5.2, 3.2], [0, 2.2], [-3.2, 3.6]], depot: [[-3.5, -8.4], [-3.5, 1.6]], site: [[-3.5, -7.2], [-3.5, 1.6]] } },
   };
-  let P, W, H, DOOR, GAS, PADS, SITES, GEMS, DEPOTS, GUARD, NEST, EDGES, PREY;
-  /** Shape of the scene, w pixels wide: the base, then some desert below when the operator's words would hide the fight (phone, open Fold). */
-  const room = (w) => { const k = (w * P.FILL) / W; return `${Math.round(w)}/${Math.round(H * k + Math.min(P.DOWN * k, P.end ? 88 : Math.max(0, 62 * (1 - (w - 660) / 540))))}`; };
+  let P, W, H, DOOR, GAS, SITES, GEMS, DEPOTS, GUARD, NEST, EDGES, PREY;
   function arrange(name) {
     P = PLACES[name]; ({ W, H, SITES, GEMS, DEPOTS, GUARD, NEST, PREY } = P); EDGES = [NEST, ...P.EDGES];
-    DOOR = [P.CMD[0], P.CMD[1] - 6.1]; GAS = [P.PLANT[0] + 0.55, P.PLANT[1] - 2.5]; PADS = [...Array(6)].map((_, i) => [P.PAD[0] + i * 2.2, P.PAD[1]]);
+    DOOR = [P.CMD[0], P.CMD[1] - 6.1]; GAS = [P.PLANT[0] + 0.55, P.PLANT[1] - 2.5];
   }
   arrange('wide');
+  /** Is there something under these feet? */
+  const deck = (x, y) => { let ok = false; const e = P.DECK; for (let i = 0, j = e.length - 1; i < e.length; j = i++) if ((e[i][1] > y) !== (e[j][1] > y) && x < ((e[j][0] - e[i][0]) * (y - e[i][1])) / (e[j][1] - e[i][1]) + e[i][0]) ok = !ok; return ok; };
+  const SOME = { guards: 4, helpers: 2, drones: 3, crew: 9 }; // how many are shown at once: the picture stays readable. The others are inside, and the list under the picture has them all
   const px = (x, y, z = 0) => [W / 2 + x * S, H / 2 - (y * SIN + z * COS) * S];
   const ROOF = [1.2, 3.2, 2.9, 3.6, 4.5], POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]];
   // sheets: columns, size on the ground, height of the middle
   const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7], v: [2, 5.2, 0.75], marshal: [4, 3.3, 0.95], queen: [4, 4.2, 1.3], hood: [4, 3.6, 1.15], brute: [4, 4, 1.1], fl: [5, 3.3, 0.95], doc: [5, 3.3, 0.95], bb: [6, 8, 2] };
-  const ART = '?v=10'; // raise it when a drawing changes
-  const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', v: 'ships', fl: 'flame', doc: 'medic', bb: 'titan', dish: 'dish', fly: 'stage-fly' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
-  let el, canvas, own, ctx, ground, filming = 0, talk, radio, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
+  const ART = '?v=12'; // raise it when a drawing changes
+  const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', v: 'ships', fl: 'flame', doc: 'medic', bb: 'titan', dish: 'dish', fly: 'stage-fly', sky: 'sky' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
+  let el, cams, canvas, own, ctx, ground, filming = 0, talk, radio, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
   let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, fleet = [], lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
 
   const get = (k, f) => { if (!img[k]) { img[k] = new Image(); img[k].onload = (e) => { e.target.whole = true; if (quiet() && el?.isConnected) draw(); }; img[k].onerror = () => { delete img[k]; setTimeout(() => get(k, f), 4000); }; img[k].src = `/art/${f}.webp${ART}`; } };
   const load = () => { for (const [k, f] of Object.entries(files)) get(k, f); for (const [k, f] of Object.entries(scenery)) get(k + P.end, f + P.end); };
-  // the rented machines (optional: WORLD.fleet): each one has its pad on the starport. Waiting = landed; at work = it flies above the site it renders for, its light on; a spark falls for each picture that comes back
-  // Four pads on the ground; the machines after that wait in the air above them, three to a row. Ten fit.
-  const pad = (n) => (n < 4 ? [P.PORT[0] + (n - 1.5) * 3.9, P.PORT[1], 0.42] : [P.PORT[0] + (((n - 4) % 3) - 1) * 3.9, P.PORT[1] + 0.8, 3.4 + 2.2 * Math.floor((n - 4) / 3)]);
+  // the rented machines (optional: WORLD.fleet): up to three, each one has its pad over the void. Waiting = landed; at work = it flies above the site it renders for; a spark falls for each picture that comes back. More of them: the mothership
+  const PORT = [[-2.25, -2.1], [2.25, -2.1], [-2.25, 2.1], [2.25, 2.1]], pad = (n) => [P.PORT[0] + PORT[n % 4][0], P.PORT[1] + PORT[n % 4][1], 0.42];
   function berth(f) {
     if (f.state !== 'work' || !SITES[f.site]) { const [x, y, z] = pad(f.pad ?? 0); return { x, y, z, size: 1 }; }
     const mates = fleet.filter((o) => o.site === f.site && o.state === 'work'), i = mates.indexOf(f), [x, y] = SITES[f.site];
-    if (mates.length < 4) return { x: x + (i - (mates.length - 1) / 2) * 3, y: y + 0.6 + (i % 2) * 1.2, z: 5.6 + (i % 2) * 0.9, size: 1 };
-    const row = Math.floor(i / 4), wide = Math.min(4, mates.length - row * 4); // a squadron: rows of four, smaller, one above the other
-    return { x: x + ((i % 4) - (wide - 1) / 2) * 2.3, y: y + 0.4 + row * 0.5, z: 5.2 + row * 2.6 + (i % 2) * 0.5, size: 0.72 };
+    return { x: x + (i - (mates.length - 1) / 2) * 3, y: y + 0.6 + (i % 2) * 1.2, z: 5.6 + (i % 2) * 0.9, size: 1 };
   }
   /** One step of a flight: up first, then across, then down. */
   function fly(f, to, dt) {
@@ -65,7 +63,7 @@ const BASE = (() => {
     f.v = Math.min(d > 0.02 && (f.z > high - 1.6 || d < 1.4) ? Math.min(7, 0.5 + d * 1.5) : 0, (f.v || 0) + dt * 5);
     if (d > 0.02) { const go = Math.min(d, f.v * dt); f.x += (dx / d) * go; f.y += (dy / d) * go; if (d > 1.4) f.dir = face(dx, dy); }
     f.z += Math.max(-2.2 * dt, Math.min(2.6 * dt, (high - f.z) * Math.min(1, dt * 2))); f.air = f.z > 0.6; f.size += (to.size - f.size) * Math.min(1, dt * 1.5);
-    if (f.air && f.z < 2.6 && Math.random() < 0.6) { const a = Math.random() * 6.28; bits.push({ x: f.x + Math.cos(a) * 1.2, y: f.y + Math.sin(a), z: 0.3, vx: Math.cos(a) * 3, vy: Math.sin(a) * 2, vz: 0.5, t: 1.1, max: 1.1, c: '#b98a62', r: 13, puff: true }); } // the dust of a landing
+    if (f.air && f.z < 2.6 && Math.random() < 0.6 && deck(f.x, f.y)) { const a = Math.random() * 6.28; bits.push({ x: f.x + Math.cos(a) * 1.2, y: f.y + Math.sin(a), z: 0.3, vx: Math.cos(a) * 3, vy: Math.sin(a) * 2, vz: 0.5, t: 1.1, max: 1.1, c: '#8fa3ae', r: 13, puff: true }); } // the steam of a landing
   }
   // more than three machines: one mothership instead of a cloud of freighters. Its ten cells light up, one for each machine, in the colour of the project it computes for
   let hive = null; const HULL = 10 / 15, CELLS = [...Array(10)].map((_, i) => { const a = ((i * 36 + 18) * Math.PI) / 180; return [3.3 * Math.cos(a) * HULL, (0.1 + 2.75 * Math.sin(a)) * HULL, 1.42 * HULL]; }), many = () => fleet.length > 3;
@@ -77,8 +75,7 @@ const BASE = (() => {
   }
   function mothership() {
     if (!hive || !ready('mother')) return;
-    const sway = quiet() ? 0 : 0.1 * Math.sin(clock * 0.9), z = hive.z + sway, w = 15 * HULL * S, tall = (w * 700) / 1100, [x, y] = px(hive.x, hive.y, z + 0.2), [gx, gy] = px(hive.x, hive.y);
-    ctx.fillStyle = '#00000066'; ctx.beginPath(); ctx.ellipse(gx + 20 + z * 5, gy + 34 + z * 3, 215, 92, 0, 0, 7); ctx.fill();
+    const sway = quiet() ? 0 : 0.1 * Math.sin(clock * 0.9), z = hive.z + sway, w = 15 * HULL * S, tall = (w * 700) / 1100, [x, y] = px(hive.x, hive.y, z + 0.2);
     ctx.drawImage(img.mother, x - w / 2, y - tall / 2, w, tall);
     for (const s of [-1, 1]) for (const y of [-1.5, 1.7]) if (!quiet()) glow(hive.x + s * 5.7 * HULL, hive.y + y * HULL, z - 0.7, '#ff9a2c', 44 + 6 * Math.sin(clock * 19 + y), 0.5);
     CELLS.forEach(([a, b, c], i) => {
@@ -92,10 +89,10 @@ const BASE = (() => {
   let haul = [], late = [0, 0, 0]; const REEL = 4, soft = (t) => t * t * (3 - 2 * t);
   function deliver(dt) {
     if (quiet()) { haul = []; return; }
-    const send = (site, part, f) => { const n = haul.length, from = many() && hive ? hive : f; if (!from || from.x == null || (from === hive && hive.z > 3) || n > 9) return false; get('cargo', 'cargo'); const lane = [0, 1, -1].find((l) => !haul.some((c) => c.site === site && c.lane === l && c.t < 2)) ?? near(1), d = Math.hypot(SITES[site][0] - from.x, SITES[site][1] - from.y); haul.push({ site, part, lane, t: 0, go: 1 + d / 5.2, home: 1 + d / 6.4, from: from === hive ? null : f }); return true; };
+    const send = (site, part, f) => { const n = haul.length, from = many() && hive ? hive : f; if (!from || from.x == null || (from === hive && hive.z > 3) || n >= SOME.drones) return false; get('cargo', 'cargo'); const lane = [0, 1, -1].find((l) => !haul.some((c) => c.site === site && c.lane === l && c.t < 2)) ?? near(1), d = Math.hypot(SITES[site][0] - from.x, SITES[site][1] - from.y); haul.push({ site, part, lane, t: 0, go: 1 + d / 5.2, home: 1 + d / 6.4, from: from === hive ? null : f }); return true; };
     SITES.forEach((_, i) => {
       const at = fleet.filter((f) => f.site === i && f.state === 'work'), fresh = at.find((f) => f.fresh > 0); late[i] -= dt; if (!at.length || late[i] > 0) return;
-      if (fresh && send(i, REEL, fresh)) { fresh.fresh--; late[i] = 1.6; } else if (!fresh && haul.filter((c) => c.site === i).length < Math.min(3, at.length)) { send(i, pick([1, 2, 3, 5]), pick(at)); late[i] = 2.6 + Math.random() * 2; }
+      if (fresh && send(i, REEL, fresh)) { fresh.fresh--; late[i] = 1.6; } else if (!fresh && !haul.some((c) => c.site === i)) { send(i, pick([1, 2, 3, 5]), pick(at)); late[i] = 5 + Math.random() * 5; }
     });
     for (const c of haul) {
       c.t += dt; const out = c.go, down = out + 1.7, a = c.from ? [c.from.x, c.from.y - 0.4, c.from.z - 0.5] : hive ? [hive.x + c.lane * 2.2, hive.y - 1.6, hive.z + 0.2] : [P.HIVE[0], P.HIVE[1], 14], b = [SITES[c.site][0] + c.lane * 1.7, SITES[c.site][1] - 2.5, 3.1];
@@ -120,7 +117,7 @@ const BASE = (() => {
       if (many()) { f.x = null; continue; }
       if (f.x == null && hive && !quiet()) [f.x, f.y, f.z, f.v, f.dir, f.size] = [hive.x, hive.y, hive.z + 1.4, 0, 2, 0.5]; // it comes out of the mothership
       const to = berth(f);
-      if (f.x == null || quiet()) { f.size = to.size; [f.x, f.y, f.z, f.v, f.dir] = f.x == null && f.state === 'boot' && !quiet() ? [P.EDGES[0][0], to.y, 9, 0, 4] : [to.x, to.y, to.z, 0, f.state === 'work' ? 2 : 1]; if (quiet()) continue; }
+      if (f.x == null || quiet()) { f.size = to.size; [f.x, f.y, f.z, f.v, f.dir] = f.x == null && f.state === 'boot' && !quiet() ? [W / 100 + 4, to.y, 9, 0, 4] : [to.x, to.y, to.z, 0, f.state === 'work' ? 2 : 1]; if (quiet()) continue; }
       fly(f, to, dt);
     }
   }
@@ -130,7 +127,7 @@ const BASE = (() => {
     for (const f of [...fleet, ...flying()]) {
       if (f.x == null || !!f.air !== high || !ready('v')) continue;
       const sway = quiet() || !f.air ? 0 : 0.12 * Math.sin(clock * 1.8 + f.n * 2), [x, y] = px(f.x, f.y, f.z + sway), [gx, gy] = px(f.x, f.y), k = Math.max(0.35, 1 - f.z / 14) * f.size;
-      ctx.fillStyle = '#0000004d'; ctx.beginPath(); ctx.ellipse(gx + f.z * 6, gy + f.z * 3, 96 * k, 44 * k, 0, 0, 7); ctx.fill();
+      if (deck(f.x, f.y)) { ctx.fillStyle = '#0000004d'; ctx.beginPath(); ctx.ellipse(gx + f.z * 6, gy + f.z * 3, 96 * k, 44 * k, 0, 0, 7); ctx.fill(); }
       sprite(img.v, 'v', f.air ? 1 : 0, { x: f.x, y: f.y, z: f.z + sway, dir: f.dir ?? 1 }, 1, f.size);
       if (f.air && !quiet()) glow(f.x, f.y - 0.2, f.z + sway - 0.1, '#ff9a2c', 46 + 10 * Math.sin(clock * 23 + f.n), 0.5);
       if (f.air || f.state === 'boot') glow(f.x, f.y, f.z + sway + 1.7 * f.size, f.state === 'work' ? '#7be08a' : f.state === 'boot' ? '#f0913c' : '#56c7ea', 16, quiet() || clock % 1.2 < 0.7 ? 0.9 : 0.2);
@@ -219,7 +216,7 @@ const BASE = (() => {
       if (phase === 'fallen' || phase === 'rebuild') { // the winners stroll in the ruins; when the base comes back they go home
         if (phase === 'rebuild') { if (walk(f, ...NEST, 9 * dt)) f.hp = 0; continue; }
         if (f.wait > 0) continue;
-        f.to ||= [near(P.ROAM[0]), near(P.ROAM[1]) - 1]; if (walk(f, ...f.to, FAST[f.type] * 0.3 * dt)) { f.to = null; f.wait = 2 + Math.random() * 7; }
+        while (!f.to || !deck(...f.to)) f.to = [near(P.ROAM[0]), near(P.ROAM[1])]; if (walk(f, ...f.to, FAST[f.type] * 0.3 * dt)) { f.to = null; f.wait = 2 + Math.random() * 7; }
         continue;
       }
       const reach = f.type === 'y' ? 5 : f.type === 'b' ? 2.4 : 1.3, g = guards.reduce((b, x) => (!b || far(f, x) < far(f, b) ? x : b), null);
@@ -272,11 +269,11 @@ const BASE = (() => {
       if (fell.length === PREY.length && since > 42) { remember(true); foes = [...foes.filter((f) => f.type === 'b').slice(0, 2), ...foes.filter((f) => f.type !== 'b').slice(0, 11)]; go('fallen'); }
     } else if (phase === 'fallen') {
       if (idle === false) go('rebuild');
-      else if (foes.length < 11) foe(foes.some((f) => f.type === 'b') ? 'z' : 'b', [near(P.ROAM[0] - 1.5), near(P.ROAM[1] - 1)]);
+      else if (foes.length < 11) foe(foes.some((f) => f.type === 'b') ? 'z' : 'b', pick(EDGES));
     } else if (phase === 'rebuild' && since > 6) { foes = []; fell = []; stains = []; wave = 15; go('calm'); }
   }
   function post() { // two guards, and one more for each agent at work
-    const t = trouble, n = phase === 'siege' || phase === 'fallen' ? 0 : phase === 'rebuild' ? 0 : Math.min(GUARD.length, 2 + [...units.values()].filter((u) => !u.leaving).length);
+    const t = trouble, n = phase === 'siege' || phase === 'fallen' ? 0 : phase === 'rebuild' ? 0 : Math.min(SOME.guards, 2 + [...units.values()].filter((u) => !u.leaving).length);
     while (guards.filter((g) => !g.tank).length < n) { const h = GUARD.find((p) => !guards.some((g) => g.home === p)); guards.push({ x: calmNow() ? h[0] : DOOR[0], y: calmNow() ? h[1] : DOOR[1] - 1, way: calmNow() ? [] : P.OUT.map(([x, y]) => [x, y + near(0.2)]), px: h[0], py: h[1], home: h, dir: 2, walk: 0, fire: 0, kick: 0, busy: 0, hp: 3 }); }
     if (n) while (guards.filter((g) => !g.tank).length > n) guards.splice(guards.findLastIndex((g) => !g.tank), 1);
     const tank = guards.find((g) => g.tank), want = n && t.small + t.spit > 1 || (n && t.big);
@@ -325,7 +322,7 @@ const BASE = (() => {
     } else if (o.state === 'hook') { if (here) { o.load = true; burst(f.x, f.y, '#ffc14a', 8, 2, 4); to('leave'); }
     } else if (o.state === 'leave') { if (Math.hypot(f.x - P.SEA[0], f.y - P.SEA[1]) < 1.5) { walker = null; to('away'); TREK.go(o.m.id); flash(QUEST.words.follow); } // from here, the small screen
     } else if (o.state === 'away') { if (!TREK.out() && !taxi) { const now = missions.find((m) => m.id === o.m.id); o.end = now ? now.home : o.m.done; o.ship = craft(P.SEA); o.ship.dir = 4; o.load = true; walker = hero('bb', ...P.SEA); to('drop'); flash(now ? now.back : o.m.over || QUEST.words.back); }
-    } else if (o.state === 'drop') { if (here) { o.load = false; walker.z = 0; walker.dir = 2; for (let i = 0; i < 6; i++) puff(f.x + near(1.4), f.y + near(0.8), 0.2, '#b98a62', 13); to('land'); }
+    } else if (o.state === 'drop') { if (here) { o.load = false; walker.z = 0; walker.dir = 2; for (let i = 0; i < 6; i++) puff(f.x + near(1.4), f.y + near(0.8), 0.2, '#8fa3ae', 13); to('land'); }
     } else if (o.state === 'land') { if (here) { to('unload'); o.left = [...TEAM]; }
     } else if (o.state === 'unload') {
       if (o.left.length && o.t > 0.4 + (4 - o.left.length) * 0.6) { const i = 4 - o.left.length; o.men.push(hero(o.left.shift(), ...ramp, [...[...P.CALL].reverse().map(([a, b]) => [a + near(0.25), b + near(0.2)]), [DOOR[0] + near(0.4), DOOR[1] - 0.4], [DOOR[0], DOOR[1] + 0.3]])); if (i === 3 && !tale) { silence(); play(WORLD.flight?.('home') || pick([...QUEST.home(o.m.title), ...(o.end || [])])); } }
@@ -383,8 +380,8 @@ const BASE = (() => {
   let bubbles = [], script = [], hush = 4, heard = [];
   const silence = () => { bubbles = []; script = []; hush = 1.5; tale = false; };
   const beside = (o, list) => list.filter((v) => v !== o).sort((a, b) => far(a, o) - far(b, o))[0];
-  /** The operator answers from her picture. */
-  function voice() { const a = ground?.querySelector('.portrait'); return a && a.offsetWidth ? { voice: true, color: '#56c7ea', x: ((a.offsetLeft + a.offsetWidth / 2 - view.dx) / view.k - W / 2) / S, y: (H / 2 - (a.offsetTop - view.dy) / view.k) / (S * SIN) } : null; }
+  /** The operator answers from her corner. */
+  const voice = () => ({ voice: true, off: true, color: '#56c7ea' });
   const nameOf = (who, o) => { const n = WORLD.names; return !n || !o ? '' : o.guest ? QUEST.by[o.key] : o.hero ? QUEST.names[o.hero] : o.hive ? WORLD.words.mother : o.soul ? `${o.soul.first}, ${o.tag}` : o.home && GUARD.includes(o.home) ? n.men[GUARD.indexOf(o.home)] || '' : n[who] || (o.tag && units.has(o.id) ? o.tag : ''); };
   /** Who says a line: m0, m1... (the guards by name), "radio" (the operator), "lead" and "pilot" (the squad), "skri", "guard" and "guard2" (two neighbours), "tank", "bug", "bug2", or the id of an agent, a rented machine or a parked one. Gives a function: where they are now, or nothing. */
   function cast(who, crew) {
@@ -394,17 +391,17 @@ const BASE = (() => {
     if (who === 'tank') return one(guards.find((g) => g.tank), () => guards);
     if (who === 'bug') return one(crew.bug = pick(foes), () => foes);
     if (who === 'bug2') return one(crew.bug && beside(crew.bug, foes), () => foes);
-    if (/^m\d$/.test(who)) return () => guards.find((g) => g.home === GUARD[+who[1]]); // a guard with a name, always at the same post
+    if (/^m\d$/.test(who)) { const home = GUARD[+who[1]]; return () => (['calm', 'raid'].includes(phase) ? guards.find((g) => g.home === home) || { home, off: true } : null); } // a guard with a name, at the same post; the others are on patrol: they speak on the radio
     if (who === 'skri') return () => foes.find((f) => f.type === 'z') || foes[0];
     if (who === 'skri2') return () => foes.filter((f) => f.type === 'z')[1] || foes[1];
     if (who === 'radio') return voice;
     if (who === 'lead') return () => sortie?.men[0] || flying()[0];
     if (who === 'pilot') return () => flying()[0];
     if (KIND[who]) return () => (who === 'bb' ? walker : sortie?.men.find((g) => g.hero === who));
-    if (who.startsWith('pad:')) return () => { const i = garage.findIndex((t) => 'pad:' + t.key === who); return i < 0 ? null : { x: PADS[i][0], y: PADS[i][1], pad: true }; };
+    if (who.startsWith('pad:')) return () => { const g = garage.find((t) => 'pad:' + t.key === who); return g ? { pad: true, off: true, tag: g.tag || g.name, color: g.color } : null; }; // the parked robots have no place on the picture, only a voice
     if (who.startsWith('g:')) return () => visitors.find((g) => 'g:' + g.key === who);
     if (who.startsWith('vast:')) return () => (many() ? hive : null) || fleet.find((f) => f.id === who && f.x != null);
-    return () => { const u = units.get(who); return u && !u.leaving && !(u.inside > 0) ? u : null; };
+    return () => { const u = units.get(who); return u && !u.leaving && (u.hidden || !(u.inside > 0)) ? u : null; };
   }
   let tale = false, nextTale = 9; // the story (WORLD.tale): one scene, some small talk, the next scene
   function play(exchange, story) {
@@ -436,7 +433,7 @@ const BASE = (() => {
     ctx.drawImage(glows[color], u - r, v - r, 2 * r, 2 * r);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  /** The workers' blue paint, in the colour of a project: made once per colour, in the browser. */
+  /** The workers' yellow paint, in the colour of a project: made once per colour, in the browser. */
   function painted(color) {
     if (!color) return img.units;
     return tints[color] ||= (() => {
@@ -445,8 +442,8 @@ const BASE = (() => {
       const im = g.getImageData(0, 0, c.width, c.height), d = im.data, [R, G, B] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255), top = Math.max(R, G, B);
       for (let i = 0; i < d.length; i += 4) {
         if (!d[i + 3]) continue;
-        const r = d[i], b = d[i + 2], v = Math.max(d[i + 1], b), blue = Math.min(1, Math.max(0, (b - r) / (b + 1) - 0.16) * 3.4);
-        if (blue) { const l = v * 1.25; d[i] += ((R / top) * l - r) * blue; d[i + 1] += ((G / top) * l - d[i + 1]) * blue; d[i + 2] += ((B / top) * l - b) * blue; }
+        const r = d[i], G0 = d[i + 1], b = d[i + 2], v = r, paint = r > b + 6 ? Math.min(1, Math.max(0, (r - b) / (r + 1) - 0.3) * 4) * Math.min(1, Math.max(0, (G0 - b) / (r - b) - 0.4) * 9) : 0;
+        if (paint) { const l = v * 1.08; d[i] += ((R / top) * l - r) * paint; d[i + 1] += ((G / top) * l - G0) * paint; d[i + 2] += ((B / top) * l - b) * paint; }
       }
       g.putImageData(im, 0, 0); return c;
     })();
@@ -455,8 +452,8 @@ const BASE = (() => {
   const dark = () => { const d = new Date(), h = window.BASE_HOUR ?? d.getHours() + d.getMinutes() / 60; return h >= 21.5 || h < 6 ? 1 : h >= 18.5 ? (h - 18.5) / 3 : h < 8 ? (8 - h) / 2 : 0; };
   /** A place on a line given in pixels of the map, t from 0 to 1. */
   const along = (line, t) => { const k = t * (line.length - 1), i = Math.min(line.length - 2, Math.floor(k)), f = k - i, X = line[i][0] + (line[i + 1][0] - line[i][0]) * f, Y = line[i][1] + (line[i + 1][1] - line[i][1]) * f; return [(X - W / 2) / S, (H / 2 - Y) / (S * SIN)]; };
-  // the pictures of the building sites: one strip 420 px high for the three, the middle of a site 213.9 px from its top
-  const strip = (pic, i, x, y, step = (SITES[1][0] - SITES[0][0]) * S) => ctx.drawImage(pic, (step > 360 ? 0 : 25) + i * step, 0, 350, 420, Math.round(x - 175), Math.round(y - 213.9), 350, 420);
+  // the pictures of the building sites: one strip 420 px high for the three, the middle of a site 213.46 px from its top
+  const strip = (pic, i, x, y) => ctx.drawImage(pic, 25 + i * 350, 0, 350, 420, Math.round(x - 175), Math.round(y - 213.46), 350, 420);
   function sprite(sheet, kind, col, u, alpha = 1, zoom = 1) {
     const [cols, size, z] = ARMY[kind], n = img[kind].naturalWidth / cols, [x, y] = px(u.x, u.y, z + (u.z || 0)), w = size * S * zoom;
     if (alpha < 1) ctx.globalAlpha = alpha;
@@ -465,7 +462,7 @@ const BASE = (() => {
   const shadow = (u, r) => { const [x, y] = px(u.x, u.y); ctx.fillStyle = '#0007'; ctx.beginPath(); ctx.ellipse(x + r * 0.2, y + 3, r, r * 0.42, 0, 0, 7); ctx.fill(); };
   /** A name; for a building site, a second line and a bar. It moves up until it covers no other one, and stays inside the picture. */
   function label(taken, text, x, y, color, sub, more) {
-    const f = Math.max(20, (P.end ? 10 : 11) / view.k), font = (n) => { ctx.font = `${n} "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; };
+    const f = Math.min(16 / view.k, Math.max(20, (P.end ? 10 : 11) / view.k)), font = (n) => { ctx.font = `${n} "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; };
     ctx.textAlign = 'center'; font(`700 ${f}px`); let w = ctx.measureText(text).width;
     if (sub) { font(`600 ${f * 0.86}px`); w = Math.max(w, ctx.measureText(sub).width); }
     w += f * 0.9; const under = sub ? f * 1.12 : 0, high = f * 1.45 + under + (more != null ? f * 0.5 : 0); y -= under + f * 1.18;
@@ -479,7 +476,7 @@ const BASE = (() => {
   }
   /** Who is speaking: three dots above them. The words are beside their face, in the corner of the operator (relay). */
   function mark(b) {
-    const o = b.who(); if (!o || o.voice) return;
+    const o = b.who(); if (!o || o.voice || o.off || o.hidden) return;
     const f = (P.end ? 13 : 12) / view.k, up = o.type ? (o.type === 'b' ? 4 : 1.9) : o.hive ? 3 : o.z != null ? o.z + 2.2 : o.tank ? 2.3 : 2.6, [x, y] = px(o.x, o.y, up);
     ctx.fillStyle = o.type ? '#c9f27a' : '#f2f7fa'; ctx.beginPath(); ctx.ellipse(x, y - f * 0.7, f * 0.95, f * 0.62, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - f * 0.3, y - f * 0.2); ctx.lineTo(x, y + f * 0.25); ctx.lineTo(x + f * 0.3, y - f * 0.2); ctx.fill();
     ctx.fillStyle = '#0e171c'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (i - 1) * f * 0.46, y - f * 0.7 - Math.max(0, Math.sin(clock * 9 - i)) * f * 0.18, f * 0.15, 0, 7); ctx.fill(); }
@@ -495,19 +492,57 @@ const BASE = (() => {
     if (Math.abs(clock - hersAt) > 0.5 && radio.offsetWidth) { const a = ground.querySelector('.portrait'), x1 = a.offsetLeft, x2 = radio.offsetLeft + radio.offsetWidth, y = Math.min(a.offsetTop, radio.offsetTop); hersAt = clock; hers = { x: ((x1 + x2) / 2 - view.dx) / view.k, y: y / view.k, w: (x2 - x1) / view.k, h: (ground.clientHeight - y) / view.k }; }
     return hers ? [hers] : [];
   }
-  /** A ground picture: the base and the desert around it. */
-  const land = (name, c = ctx) => c.drawImage(scene(name), -P.SIDE, 0, W + P.SIDE, H + P.DOWN);
+  const land = (name, c = ctx) => c.drawImage(scene(name), 0, 0, W, H);
   const veil = document.createElement('canvas');
   function cover() { // the ruins, uncovered around each building that fell
     if (!ready('ruins')) return;
-    veil.width = (W + P.SIDE) / 2; veil.height = (H + P.DOWN) / 2;
+    veil.width = W / 2; veil.height = H / 2;
     const left = phase === 'rebuild' ? Math.max(0, 1 - since / 4.5) : 1; // what is rebuilt comes back little by little
     if (phase === 'fallen' || all()) { ctx.globalAlpha = phase === 'siege' ? 1 : left; if (phase !== 'siege' || fell.every((f) => f.r > 38)) { land('ruins'); ctx.globalAlpha = 1; return; } ctx.globalAlpha = 1; }
     if (!fell.length) return;
-    const g = veil.getContext('2d'); g.setTransform(0.5, 0, 0, 0.5, P.SIDE / 2, 0);
+    const g = veil.getContext('2d'); g.setTransform(0.5, 0, 0, 0.5, 0, 0);
     for (const f of fell) { const [x, y] = px(f.x, f.y, 0.8), r = Math.max(1, f.r * S), c = g.createRadialGradient(x, y, r * 0.55, x, y, r); c.addColorStop(0, '#000'); c.addColorStop(1, '#0000'); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-    g.globalCompositeOperation = 'source-in'; land('ruins', g);
-    ctx.globalAlpha = left; ctx.drawImage(veil, -P.SIDE, 0, W + P.SIDE, H + P.DOWN); ctx.globalAlpha = 1;
+    ctx.globalAlpha = left; ctx.globalCompositeOperation = 'destination-out'; ctx.drawImage(veil, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; // the building is gone, then what is left of it
+    g.globalCompositeOperation = 'source-in'; land('ruins', g); ctx.drawImage(veil, 0, 0, W, H); ctx.globalAlpha = 1;
+  }
+  /** Behind the platform: the planet and the stars. They move less than the platform when the camera does. */
+  function void_(wide, high, ratio, fit) {
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (ready('sky')) { const w = img.sky.naturalWidth, h = img.sky.naturalHeight, z = 1 + (view.k / fit - 1) * 0.22, s = Math.max(wide / w, high / h) * 1.06 * z, u = wide - w * s, v = high - h * s; ctx.drawImage(img.sky, P.end ? u * 0.24 : Math.max(u, view.dx * 0.16), Math.min(0, Math.max(v, v * 0.7 + view.dy * 0.1)), w * s, h * s); }
+    ctx.fillStyle = '#05080c'; ctx.fillRect(0, 0, wide, high); ctx.restore();
+  }
+  /** The camera: the whole base; closer on the one who speaks or on the ship that comes and goes, when it is left alone (Auto); closer on what was touched; or where the hand puts it. */
+  const CAM = (() => {
+    let c = null, hand = null, auto = true, held = 0, what = null; try { auto = localStorage.getItem('cam') !== 'wide'; } catch { /* private window */ }
+    const spot = (o, up = 1) => { const [x, y] = px(o.x, o.y, (o.z || 0) + up); return { x, y }; };
+    function touched() { if (!chosen) return null; const g = visitors.find((v) => v.id === chosen), u = units.get(chosen), f = fleet.find((x) => x.id === chosen && x.x != null), i = /^site\d$/.test(chosen) ? +chosen[4] : -1; const o = g || (u && !u.hidden ? u : null) || f || (chosen === 'mother' && hive) || (i >= 0 && { x: SITES[i][0], y: SITES[i][1] }); return o ? { ...spot(o), z: chosen === 'mother' || i >= 0 ? 1.5 : 1.8 } : null; }
+    function event() {
+      if (phase === 'siege' || phase === 'fallen' || phase === 'rebuild') return null;
+      const o = bubbles.at(-1)?.who(); if (o && !o.off && !o.hidden && o.x != null) return { ...spot(o), z: o.hive ? 1.2 : 1.35, on: bubbles.at(-1) };
+      const s = sortie && !['away', 'come', 'empty'].includes(sortie.state) ? sortie : taxi?.state === 'back' ? taxi : null, f = s?.ship; if (f && deck(f.x, f.y)) return { ...spot(f, 0), z: 1.28, on: s };
+      return null;
+    }
+    return {
+      get auto() { return auto; }, get near() { return c && c.z > 1.04; }, get hand() { return !!hand; },
+      step(dt) {
+        let to = hand || touched(); if (!to && auto) { const e = event(); if (e) { what = e; held = 4; } else if ((held -= dt) < 0) what = null; to = what; }
+        to ||= { x: W / 2, y: H / 2, z: 1 }; c ||= { ...to }; const e = 1 - Math.exp(-dt * (hand ? 9 : 1.2)); for (const k of ['x', 'y', 'z']) c[k] += (to[k] - c[k]) * e;
+      },
+      view(wide, high, fit) { if (quiet() || !c) return { k: fit, dx: (wide - W * fit) / 2, dy: (high - H * fit) / 2 }; const k = fit * Math.max(1, c.z); return { k, dx: Math.min(0, Math.max(wide - W * k, wide * 0.53 - c.x * k)), dy: Math.min(0, Math.max(high - H * k, high * 0.44 - c.y * k)) }; },
+      zoom(by) { const z = Math.min(3, Math.max(1, (hand || c || { z: 1 }).z * by)); hand = z < 1.05 ? null : { x: c?.x ?? W / 2, y: c?.y ?? H / 2, z }; if (!hand) { what = null; held = 0; chosen = ''; tell(); } },
+      drag(dx, dy) { if (!hand) hand = { ...c }; const m = 0.5 / hand.z; hand.x = Math.min(W * (1 - m), Math.max(W * m, hand.x - dx / view.k)); hand.y = Math.min(H * (1 - m), Math.max(H * m, hand.y - dy / view.k)); },
+      go(x, y) { hand = { x, y, z: Math.max(1.6, c?.z || 1) }; }, free() { hand = null; },
+      flip() { auto = !auto; hand = null; what = null; try { localStorage.setItem('cam', auto ? 'auto' : 'wide'); } catch { /* private window */ } },
+      reset() { c = null; hand = null; what = null; },
+    };
+  })();
+  /** When the camera is close: the whole platform, very small, and what is on the screen. */
+  const mini = () => { const w = canvas.clientWidth, n = P.end ? 58 : Math.min(170, w * 0.15), h = (n * H) / W; return { x: w - n - 10, y: P.end ? 40 : canvas.clientHeight - h - 10, w: n, h }; };
+  function chart(ratio) {
+    const m = mini(), k = m.w / W; ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.fillStyle = '#04080be6'; ctx.fillRect(m.x - 3, m.y - 3, m.w + 6, m.h + 6); ctx.drawImage(scene(phase === 'fallen' && ready('ruins') ? 'ruins' : 'map'), m.x, m.y, m.w, m.h); ctx.strokeStyle = '#4b5d69'; ctx.lineWidth = 2; ctx.strokeRect(m.x - 3, m.y - 3, m.w + 6, m.h + 6);
+    const dot = (o, c, r = 2) => { const [x, y] = px(o.x, o.y); ctx.fillStyle = c; ctx.fillRect(m.x + x * k - r, m.y + y * k - r, 2 * r, 2 * r); };
+    if (phase !== 'fallen') { for (const u of units.values()) if (!u.hidden && !(u.inside > 0)) dot(u, u.color || '#dfe8ec'); for (const g of guards) dot(g, '#7be08a', 1.5); for (const g of visitors) dot(g, '#ffd24a'); } for (const f of foes) dot(f, '#ff4a2a', f.type === 'b' ? 3 : 1.5);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(m.x - (view.dx / view.k) * k, m.y - (view.dy / view.k) * k, (canvas.clientWidth / view.k) * k, (canvas.clientHeight / view.k) * k);
   }
   /** shot: another canvas that looks at one place of the base, for the small films. */
   function draw(shot) {
@@ -517,24 +552,18 @@ const BASE = (() => {
     const canvas = shot?.canvas || own, wide = canvas.clientWidth, high = canvas.clientHeight, ratio = Math.min(2, devicePixelRatio || 1, (P.end ? 1100 : 2000) / (wide || 1));
     if (!wide || !ready('map') || !ready('units')) return;
     if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
-    const k = shot ? Math.max(wide / W, high / H, wide / (shot.units * S)) : (wide / W) * P.FILL, still = quiet(), alive = phase !== 'fallen', broken = (x, y) => phase === 'fallen' || (!(phase === 'rebuild' && since > 3) && fell.some((f) => Math.hypot(f.x - x, f.y - y) < f.r));
-    view = { k, dx: wide - W * k, dy: 0 };
-    if (shot) { const [x, y] = px(...shot.at, 1.4); view.dx = Math.min(0, Math.max(wide - W * k, wide * 0.52 - x * k)); view.dy = Math.min(0, Math.max(high - H * k, high * 0.36 - y * k)); }
-    ctx.setTransform(k * ratio, 0, 0, k * ratio, view.dx * ratio, view.dy * ratio);
-    const side = Math.max(0, view.dx) / k, wash = (color) => { ctx.fillStyle = color; ctx.fillRect(-view.dx / k, -view.dy / k, wide / k, high / k); };
+    const still = quiet(), alive = phase !== 'fallen', broken = (x, y) => phase === 'fallen' || (!(phase === 'rebuild' && since > 3) && fell.some((f) => Math.hypot(f.x - x, f.y - y) < f.r)), fit = Math.max(wide / W, high / H);
+    if (shot) { const k = Math.max(fit, wide / (shot.units * S)), [x, y] = px(...shot.at, 1.4); view = { k, dx: Math.min(0, Math.max(wide - W * k, wide * 0.52 - x * k)), dy: Math.min(0, Math.max(high - H * k, high * 0.36 - y * k)) }; } else view = CAM.view(wide, high, fit);
+    const k = view.k; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(k * ratio, 0, 0, k * ratio, view.dx * ratio, view.dy * ratio);
+    const wash = (color) => { ctx.fillStyle = color; ctx.fillRect(-view.dx / k, -view.dy / k, wide / k, high / k); };
     if (alive || !ready('ruins')) land('map');
     if (alive) {
       sites.forEach((s, i) => { const n = 's' + s.stage; if (s.stage && !(s.lift > 0) && ready(n)) { const [x, y] = px(...SITES[i]); strip(scene(n), i, x, y); } });
     }
     for (const s of stains) { const [x, y] = px(s.x, s.y), r = 34 * (s.r || 1); ctx.globalAlpha = Math.min(0.6, s.t / 12); ctx.fillStyle = s.c; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
     cover();
-    // the hour where you are: dawn, day, dusk, night; then the shadows of the clouds
-    const night = dark();
-    if (night > 0) { wash(`rgba(5,14,40,${0.46 * night})`); if (night < 1) wash(`rgba(255,120,40,${0.16 * Math.sin(night * Math.PI)})`); }
-    if (!still) for (let i = 0; i < 3; i++) {
-      const r = H * (0.3 + 0.08 * i), x = ((clock * (13 + 4 * i) + i * W * 0.47) % (W + side + 2 * r)) - r - side, y = H * (0.2 + 0.31 * i), g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, 'rgba(8,5,10,.26)'); g.addColorStop(0.55, 'rgba(8,5,10,.16)'); g.addColorStop(1, 'rgba(8,5,10,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-    }
+    void_(wide, high, ratio, fit);
+    const night = dark(); if (night > 0) wash(`rgba(4,10,26,${0.26 * night})`); // the hour where you are: darker by night, the lights stand out
     // lamps, beacons, steam, fires
     const slow = still ? 0.6 : 0.5 + 0.5 * Math.sin(clock * 2.4), lamp = (x, y, c, a) => !broken(x, y) && glow(x, y, 1.8, c, 40, a);
     for (const [x, y] of P.LAMPS) lamp(x, y, '#ff9a2c', 0.55 + 0.12 * slow + 0.3 * night);
@@ -550,10 +579,9 @@ const BASE = (() => {
       for (let i = 0, n = Math.min(7, 2 + units.size); i < n; i++) { const t = (clock * 0.16 + i / n) % 1, [x, y] = along(P.PIPE, t); glow(x, y, 0, '#ffb52a', 20, 0.9 * Math.sin(t * Math.PI)); }
     }
     if (alive && !broken(...P.RADAR) && ready('dish')) { const [x, y] = px(...P.RADAR, 2.2), i = still ? 2 : Math.floor(clock * 2.2) % 16; ctx.drawImage(img.dish, (i % 8) * 220, Math.floor(i / 8) * 220, 220, 220, x - 110, y - 110, 220, 220); } // the radar turns while the page is alive
-    if (alive) { for (let i = 0; i < 4; i++) { const [x, y] = pad(i + 1); if (!broken(x, y)) for (let k = 0; k < 6; k++) glow(x + 1.86 * Math.cos((k * Math.PI) / 3), y + 1.86 * Math.sin((k * Math.PI) / 3), 0.5, k % 2 ? '#35b6ff' : '#ff9a2c', 16, still || (clock * 1.4 + k / 6) % 1 < 0.4 ? 0.85 : 0.2); } ships(false); }
+    if (alive) { if (!many()) for (let i = 0; i < 4; i++) { const [x, y] = pad(i); if (!broken(x, y)) for (let k = 0; k < 6; k++) glow(x + 1.86 * Math.cos((k * Math.PI) / 3), y + 1.86 * Math.sin((k * Math.PI) / 3), 0.5, k % 2 ? '#35b6ff' : '#ff9a2c', 16, still || (clock * 1.4 + k / 6) % 1 < 0.4 ? 0.85 : 0.2); } ships(false); }
     // everybody, from the back to the front
-    const parked = garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1], dir: 1, pad: true })).filter((u) => !broken(u.x, u.y));
-    const all = [...(alive ? units.values() : []), ...parked, ...guards, ...(sortie?.men || []), ...(walker && alive ? [walker] : []), ...(alive ? visitors : []), ...statues, ...foes].sort((a, b) => b.y - a.y);
+    const all = [...(alive ? [...units.values()].filter((u) => !u.hidden) : []), ...guards, ...(sortie?.men || []), ...(walker && alive ? [walker] : []), ...(alive ? visitors : []), ...statues, ...foes].sort((a, b) => b.y - a.y);
     for (const u of all) {
       if (u.inside > 0) continue;
       if (u.statue) { monument(u); continue; }
@@ -574,15 +602,15 @@ const BASE = (() => {
       }
       const [gx, gy] = px(u.x, u.y); shadow(u, 40);
       if (u.id === chosen || u.color) { ctx.strokeStyle = u.id === chosen ? '#ffffff' : u.color; ctx.lineWidth = u.id === chosen ? 6 : 4; ctx.beginPath(); ctx.ellipse(gx, gy, 46, 25, 0, 0, 7); ctx.stroke(); }
-      sprite(painted(u.color), 'units', u.work > 0 ? 12 + (Math.floor(clock * 5) % 2) : { '': 0, crystal: 4, gas: 8 }[u.load || ''] + (u.path?.length ? Math.floor(u.walk * 2.2) % 4 : 0), u, u.pad ? 0.72 : 1);
+      sprite(painted(u.color), 'units', u.work > 0 ? 12 + (Math.floor(clock * 5) % 2) : { '': 0, crystal: 4, gas: 8 }[u.load || ''] + (u.path?.length ? Math.floor(u.walk * 2.2) % 4 : 0), u);
       if (u.work > 0) { const a = (-u.dir * Math.PI) / 4; glow(u.x + Math.cos(a) * 1.2, u.y + Math.sin(a) * 1.2, 0.95, u.place === 'gem' ? '#35b6ff' : '#ffb52a', still ? 40 : 30 + Math.random() * 22, 0.75); }
-      for (let i = 0; i < Math.min(4, u.helpers || 0); i++) { const a = clock * 1.6 + (i * 6.28) / Math.min(4, u.helpers), [x, y] = px(u.x + Math.cos(a) * 1.7, u.y + Math.sin(a) * 1.7, 2.4 + 0.15 * Math.sin(clock * 3 + i)); if (ready('drone')) ctx.drawImage(img.drone, x - 48, y - 48, 96, 96); }
+      for (let i = 0; i < Math.min(SOME.helpers, u.helpers || 0); i++) { const a = clock * 1.6 + (i * 6.28) / Math.min(SOME.helpers, u.helpers), [x, y] = px(u.x + Math.cos(a) * 1.7, u.y + Math.sin(a) * 1.7, 2.4 + 0.15 * Math.sin(clock * 3 + i)); if (ready('drone')) ctx.drawImage(img.drone, x - 48, y - 48, 96, 96); }
     }
     sites.forEach((s, i) => { // finished: its building leaves
       if (!(s.lift > 0) || !ready('fly')) return;
       const t = 6 - s.lift, up = 14 * t * t, [x, y] = SITES[i];
       for (const a of [-2, 0, 2]) glow(x + a, y - 0.4, up / (S * COS) + 0.3, '#ff9a2c', 60 + Math.random() * 30, 0.9);
-      strip(img.fly, i, px(x, y)[0], px(x, y)[1] - up, 350);
+      strip(img.fly, i, px(x, y)[0], px(x, y)[1] - up);
       if (Math.random() < 0.7) puff(x + near(2.5), y - 0.8, 0.2, '#c9a98a');
     });
     if (!still && alive && Math.random() < 0.12 && !broken(...P.PLANT)) puff(P.PLANT[0] - pick([1.55, 0.6]), P.PLANT[1] + 0.7, 3.7, '#9fc98a');
@@ -597,25 +625,30 @@ const BASE = (() => {
       const [x, y] = px(b.x, b.y, b.z), a = b.t / b.max;
       if (b.puff) { ctx.globalAlpha = a * 0.34; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(x, y, b.r + (1 - a) * 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } else glow(b.x, b.y, b.z, b.c, b.flash ? b.r * (1.6 - a * 0.6) : b.r * 3, a);
     }
-    // names last, short, always readable
-    const taken = shot || still ? [] : corner();
+    // names last, short: the three projects, and the one that is touched or that speaks
+    const taken = shot || still ? [] : corner(), voiced = shot ? null : bubbles.at(-1)?.who();
     if (alive && phase !== 'rebuild' && !shot) {
-      const put = (...what) => label(taken, ...what);
-      sites.forEach((s, i) => { if (broken(...SITES[i])) return; if (P.end && chosen !== 'site' + i && !(s.lift > 0)) { if (s.title) badge(taken, s.pct == null ? '…' : String(s.pct), ...px(SITES[i][0] + 2.3, SITES[i][1] - 2.4, 0.2), s.color, s.pct ?? 0); return; } const [x, y] = P.end ? px(SITES[i][0], SITES[i][1] - 4.4) : px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4); put(s.lift > 0 ? WORLD.words.done : s.tag, x, y, s.stage || s.lift > 0 ? s.color : '#6d7c85', s.lift > 0 || P.end ? '' : [s.team, s.pct == null ? '' : `${s.pct} %`, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · '), s.lift > 0 || s.pct == null ? null : s.pct); });
-      const named = (o) => !P.end || o.id === chosen; // on a phone, no name above the agents and the ships: only the one that was touched
-      for (const f of fleet) if (f.x != null && named(f)) { const [x, y] = px(f.x, f.y, f.z + 2.2 * f.size); if (fleet.length > 4 && f.id !== chosen) put(String(f.n), x, y, f.color); else put(f.tag, x, y, f.color, f.sub, f.pct); } // many of them: the number is enough
-      if (hive && many() && hive.z < 3) { const [x, y] = px(hive.x, hive.y, hive.z), w = WORLD.hive(), hot = fleet.filter((f) => f.state === 'work').length; if (P.end && chosen !== 'mother') badge(taken, String(fleet.length), x + 205, y + 60, '#8fe6ff', (100 * hot) / fleet.length); else put(w.tag, x, y + 172, '#8fe6ff', w.sub); }
-      for (const g of visitors) if (named(g)) { const [x, y] = px(g.x, g.y, 2.9); put(QUEST.by[g.key], x, y, '#ffd24a'); }
-      if (!P.end) for (const o of [sortie, taxi]) if (o?.m.tag && o.state !== 'away') { const f = o.ship, [x, y] = px(f.x, f.y, f.z + 2.4); if (x > -view.dx / view.k && x < W) put(o.m.tag, x, y, o.m.color, o === taxi ? '' : WORLD.words[squad().state]); }
-      for (const u of units.values()) if (!(u.inside > 0) && named(u)) { const [x, y] = px(u.x, u.y, 2.75); put(u.soul && !P.end && units.size < 6 ? `${u.soul.first} · ${u.tag}` : u.tag, x, y, u.color || '#9fb0ba'); }
+      const put = (...what) => label(taken, ...what), named = (o) => o.id === chosen || o === voiced;
+      sites.forEach((s, i) => { if (broken(...SITES[i]) || (!s.title && !s.busy && chosen !== 'site' + i && !(s.lift > 0))) return; const on = chosen === 'site' + i, [x, y] = px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4), pct = s.pct == null ? '' : ` ${s.pct} %`;
+        if (P.end && !on && !(s.lift > 0)) return s.title && badge(taken, s.pct == null ? '…' : String(s.pct), ...px(SITES[i][0] + 2.3, SITES[i][1] - 2.4, 0.2), s.color, s.pct ?? 0); put(s.lift > 0 ? WORLD.words.done : s.tag + pct, x, y, s.color, on ? [s.team, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · ') : '', s.lift > 0 || s.pct == null ? null : s.pct); });
+      for (const f of fleet) if (f.x != null && named(f)) put(f.tag, ...px(f.x, f.y, f.z + 2.2 * f.size), f.color, f.sub, f.pct);
+      if (hive && many() && hive.z < 3) { const [x, y] = px(hive.x, hive.y, hive.z), w = WORLD.hive(); if (chosen === 'mother') put(w.tag, x, y + 190, '#8fe6ff', w.sub); else badge(taken, String(fleet.length), x + 205, y + 74, '#8fe6ff', (100 * fleet.filter((f) => f.state === 'work').length) / fleet.length); }
+      for (const g of visitors) if (named(g)) put(QUEST.by[g.key], ...px(g.x, g.y, 2.9), '#ffd24a');
+      for (const u of units.values()) if (!(u.inside > 0) && !u.hidden && named(u)) put(u.soul && !P.end ? `${u.soul.first} · ${u.tag}` : u.tag, ...px(u.x, u.y, 2.75), u.color || '#9fb0ba');
     }
     if (!shot && !still && bubbles.length) mark(bubbles.at(-1));
     if (phase === 'siege' || (trouble.big && phase === 'raid')) wash(`rgba(255,50,20,${0.04 + 0.05 * slow})`);
+    if (!shot && !still && CAM.near) chart(ratio);
   }
 
   // ---- time
+  /** Who is shown when there are too many of them: those who build first, three to a site. */
+  function crowd() {
+    const n = {}, l = [...units.values()].sort((a, b) => (b.job === 'site') - (a.job === 'site') || (a.id < b.id ? -1 : 1)); let all = 0;
+for (const u of l) { const key = u.job + u.site, home = Math.hypot(u.x - DOOR[0], u.y - DOOR[1]) < 1.2; n[key] = (n[key] || 0) + 1; const hide = u.id !== chosen && (n[key] > 3 || all >= SOME.crew); if (!hide) all++; if (!u.seen || home || u.id === chosen) u.hidden = hide; u.seen = true; } // they come and go by the door
+  }
   function tick(dt) {
-    clock += dt; story(dt); post(); sail(dt); mission(dt); mason(dt);
+    clock += dt; crowd(); CAM.step(dt); story(dt); post(); sail(dt); mission(dt); mason(dt);
     for (const g of visitors) stroll(g, dt);
     for (const u of [...units.values()]) step(u, dt);
     fight(dt); chatter(dt);
@@ -668,24 +701,21 @@ const BASE = (() => {
     el.querySelector('.status').textContent = WORLD.idle() === null ? WORLD.words.wait : WORLD.words[phase];
     el.querySelector('.report').replaceChildren(...WORLD.report(phase, chosen, choose, squad()));
   }
-  let onAir = null;
+  let onAir = null, loan = '', shown = ''; // loan: what somebody makes the operator say, before her own sentences
   /** The face of who speaks (FACE, trek.js). */
   const mug = (role, o) => (o.hero || o.guest ? o.hero || o.key : o.type ? 'bug' : o.tank ? 'tank' : o.hive ? 'mother' : o.pad ? 'robot' : o.home ? (GUARD.includes(o.home) ? `m${GUARD.indexOf(o.home)}` : 'm7') : role === 'pilot' || o.id === 'sortie' ? 'ship' : o.z != null && !o.soul ? 'robot' : o.soul?.face || 'a0');
-  /** The words of the base are in the corner of the operator, with the face of the one who speaks, never over the picture. */
-  function relay(now) {
-    const b = quiet() ? null : bubbles.at(-1), o = b?.who(), who = el.querySelector('.who b'), her = !o || o.voice;
-    if (!b || !o) { if (onAir) { onAir = null; el.classList.remove('hears', 'says'); who.textContent = WORLD.words.operator; typed = 0; lineAt = now; } return false; }
-    if (onAir !== b) {
-      onAir = b; const [said, todo] = talk.children; said.textContent = b.text; todo.textContent = ''; talk.scrollTop = 0; el.classList.toggle('hears', !her); who.textContent = her ? WORLD.words.operator : nameOf(b.role, o) || (o.type ? QUEST.names.bug : o.tag || WORLD.words.agent);
-      if (!her) { FACE.put(el.querySelector('.portrait .face'), mug(b.role, o)); ground.style.setProperty('--who', o.type ? '#a8e02a' : o.color || '#6fb3dc'); }
-    }
-    const busy = b.max - b.t < b.max * 0.7; el.querySelector('.bot').classList.toggle('talks', her && busy); el.classList.toggle('says', !her && busy); return true;
+  /** The words of the base: the operator says hers from her corner; everybody else is on the radio panel, never in her place. */
+  function relay() {
+    const b = quiet() ? null : bubbles.at(-1), o = b?.who(); if (!b || !o) { if (onAir) { onAir = null; loan = ''; COMMS.end('base'); } return; }
+    if (onAir === b) return; onAir = b; if (o.voice) { loan = b.text; COMMS.end('base'); return; } loan = '';
+    COMMS.say('base', { face: mug(b.role, o), name: nameOf(b.role, o) || (o.type ? QUEST.names.bug : o.tag || WORLD.words.agent), color: o.type ? '#a8e02a' : o.color || '#6fb3dc', text: b.text });
   }
+  COMMS.her = (text) => { if (text || loan) { loan = text; if (el && !on) speak(performance.now()); } }; // the expedition calls her
   function speak(now) {
-    if (relay(now) || !lines.length) return;
-    const text = lines[line % lines.length][0];
-    if (!quiet() && !chosen && now - lineAt > 8000 + text.length * 25) { line++; typed = 0; lineAt = now; return; }
-    const [said, todo] = talk.children;
+    relay(); if (!loan && !lines.length) return;
+    const text = loan || lines[line % lines.length][0];
+    if (loan) lineAt = now; else if (!quiet() && !chosen && now - lineAt > 8000 + text.length * 25) { if (COMMS.busy()) return; line++; lineAt = now; return; } // one voice at a time: she waits for the others to finish
+    const [said, todo] = talk.children; if (text !== shown) { if (shown && !(text.startsWith(said.textContent) && typed >= text.length)) typed = 0; shown = text; talk.scrollTop = 0; }
     if (typed < text.length || said.textContent !== text) { // the box has its final size at once; a long sentence scrolls by itself
       typed = quiet() ? text.length : Math.min(text.length, typed + 2); said.textContent = text.slice(0, typed); todo.textContent = text.slice(typed);
       if (talk.scrollHeight > talk.clientHeight + 2) talk.scrollTop = quiet() ? 0 : Math.max(0, todo.offsetTop - talk.clientHeight + 26);
@@ -694,7 +724,7 @@ const BASE = (() => {
   }
   const answer = () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()); // a click on her, or on what she says
   function choose(id) { // the one that is touched speaks too
-    chosen = chosen === id ? '' : id; tell(true);
+    chosen = chosen === id ? '' : id; CAM.free(); knobs(); tell(true);
     if (quiet()) { speak(0); draw(); return; }
     const u = units.get(chosen), g = visitors.find((v) => v.id === chosen), own = !chosen ? [] : g ? [[['g:' + g.key, pick(QUEST.greet[g.key])]]] : u?.soul && Math.random() < 0.6 ? [[[u.id, QUEST.touch(u)]]] : chats().flat().filter((e) => e[0][0] === chosen); if (own.length) { silence(); play(pick(own)); }
   }
@@ -707,17 +737,26 @@ const BASE = (() => {
   }
 
   // ---- the panel around it
+  /** The buttons of the camera say what it does. */
+  function knobs() { if (!cams) return; cams.lastChild.setAttribute('aria-pressed', CAM.auto && !CAM.hand); canvas.style.touchAction = CAM.hand ? 'none' : ''; }
   function build() {
     own = canvas = h('canvas', { role: 'img', 'aria-label': WORLD.words.alt });
     ctx = canvas.getContext('2d');
     talk = h('p', { class: 'talk' }, h('span', {}), h('span', { class: 'todo' }));
     radio = h('button', { class: 'radio', title: WORLD.words.go, onclick: answer }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk);
-    ground = h('div', { class: 'ground', style: `aspect-ratio:${room(Math.max(300, innerWidth - 28))}` }, canvas, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT), h('i', { class: 'face' })), radio);
-    el = h('section', { class: 'card base' }, h('div', { class: 'plate' }, h('h3', {}, WORLD.words.title), h('div', { class: 'res' })), h('div', { class: 'stage' }, ground, typeof TREK === 'undefined' ? null : TREK.view()),
-      h('div', { class: 'hud' }, h('div', { class: 'report' })));
+    const tool = (text, title, onclick, more) => h('button', { title, 'aria-label': title, onclick: () => { onclick(); knobs(); }, ...more }, text);
+    cams = h('div', { class: 'cams' }, tool('+', WORLD.words.closer || '+', () => CAM.zoom(1.5)), tool('−', WORLD.words.wider || '−', () => CAM.zoom(1 / 1.5)), tool('Auto', WORLD.words.follow || 'Auto', () => CAM.flip(), { class: 'auto' }));
+    ground = h('div', { class: 'ground', style: `aspect-ratio:${W}/${H}` }, canvas, h('div', { class: 'res' }), cams, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT)), radio);
+    el = h('section', { class: 'card base', 'aria-label': WORLD.words.title }, h('div', { class: 'stage' }, ground, h('div', { class: 'wing' }, TREK.view(), COMMS.view())), h('div', { class: 'hud' }, h('div', { class: 'report' })));
+    let from = null, moved = 0; // the hand moves the picture once it is close
+    canvas.addEventListener('pointerdown', (e) => { moved = 0; from = CAM.near && !quiet() ? [e.clientX, e.clientY] : null; });
+    canvas.addEventListener('pointermove', (e) => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!moved && Math.hypot(dx, dy) < 7) return; if (!moved) { try { canvas.setPointerCapture(e.pointerId); } catch { /* gone already */ } } moved = 1; from = [e.clientX, e.clientY]; CAM.drag(dx, dy); knobs(); });
+    for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { from = null; });
+    knobs();
     canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (hover += 1) === 90) WORLD.felt?.('arrow'); });
     canvas.addEventListener('click', (e) => {
-      const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...(hive && many() ? [{ id: 'mother', x: hive.x, y: hive.y, z: hive.z, wide: 3 }] : []), ...statues.filter((s) => !s.t).map((s) => ({ id: 'statue:' + s.id, x: s.x, y: s.y, z: 2.6, wide: 1.6 })), ...visitors.map((g) => ({ id: g.id, x: g.x, y: g.y, z: 1 })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 })), ...(WORLD.poke ? [...guards.filter((g) => !g.tank).map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y })), ...foes.map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y, wide: 0.5 })), ...flying().map((o) => ({ id: 'poke', o, x: o.x, y: o.y, z: o.z })), ...(walker ? [{ id: 'poke', o: walker, x: walker.x, y: walker.y, z: walker.z + 2 }] : [])] : [])];
+      if (moved) { moved = 0; return; } const r = canvas.getBoundingClientRect(), m = mini(), u = e.clientX - r.left - m.x, v = e.clientY - r.top - m.y; if (CAM.near && u >= 0 && v >= 0 && u <= m.w && v <= m.h) { CAM.go((u / m.w) * W, (v / m.h) * H); knobs(); return; }
+      const b = canvas.getBoundingClientRect(), all = [...[...units.values()].filter((u) => !u.hidden), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...(hive && many() ? [{ id: 'mother', x: hive.x, y: hive.y, z: hive.z, wide: 3 }] : []), ...statues.filter((s) => !s.t).map((s) => ({ id: 'statue:' + s.id, x: s.x, y: s.y, z: 2.6, wide: 1.6 })), ...visitors.map((g) => ({ id: g.id, x: g.x, y: g.y, z: 1 })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 })), ...(WORLD.poke ? [...guards.filter((g) => !g.tank).map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y })), ...foes.map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y, wide: 0.5 })), ...flying().map((o) => ({ id: 'poke', o, x: o.x, y: o.y, z: o.z })), ...(walker ? [{ id: 'poke', o: walker, x: walker.x, y: walker.y, z: walker.z + 2 }] : [])] : [])];
       const hit = all.map((u) => { const [x, y] = px(u.x, u.y, u.z ?? 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id, u.o]; }).sort((a, c) => a[0] - c[0])[0];
       if (hit && hit[0] < 44 && hit[2]) return poke(hit[2]);
       choose(hit && hit[0] < 44 ? hit[1] : chosen);
@@ -729,9 +768,9 @@ const BASE = (() => {
   function fit() {
     const name = canvas.clientWidth < 560 ? 'tall' : 'wide';
     if (!canvas.clientWidth) return;
-    if (P === PLACES[name]) { ground.style.aspectRatio = room(canvas.clientWidth); return; }
+    if (P === PLACES[name]) return;
     if (told) WORLD.felt?.('shape');
-    arrange(name); ground.style.aspectRatio = room(canvas.clientWidth); load(); still0 = ''; silence(); sortie = taxi = walker = null; nextOut = 3; bits = []; shots = []; stains = []; foes = []; guards = []; hive = null; haul = []; visitors = []; arrivals = []; settled = false; guests(); monuments();
+    arrange(name); ground.style.aspectRatio = `${W}/${H}`; CAM.reset(); load(); still0 = ''; silence(); sortie = taxi = walker = null; nextOut = 3; bits = []; shots = []; stains = []; foes = []; guards = []; hive = null; haul = []; visitors = []; arrivals = []; settled = false; guests(); monuments();
     if (phase !== 'calm') ruins();
     if (phase === 'raid') { phase = 'calm'; wave = 1; }
     fell = phase === 'fallen' || phase === 'rebuild' ? LOST() : fell.map((_, i) => ({ x: PREY[i][0], y: PREY[i][1], r: PREY[i][2] * 1.5, max: PREY[i][2] * 1.5 }));

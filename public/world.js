@@ -173,7 +173,7 @@ const WORLD = (() => {
     if (made.length) out.push(made);
     if (wait.length) out.push(wait.slice(0, 3).map((t) => [['pad:' + t.key, `My next trip: ${t.when}.`], [g, pickOne(['Engine off until then.', 'Be on time.', 'Noted.'])]]));
     out.push([
-      [[g, 'See anything?'], [g2, 'Sand. More sand.']], [[g, 'What are we guarding?'], [g2, 'Code.'], [g, 'A treasure, then.']], [[g, 'All quiet.'], [g2, 'Never say that.']], [[g, 'Is the lady down there talking to us?'], [g2, 'That is the operator. Stand straight.']],
+      [[g, 'See anything?'], [g2, 'Nothing. More nothing.']], [[g, 'What are we guarding?'], [g2, 'Code.'], [g, 'A treasure, then.']], [[g, 'All quiet.'], [g2, 'Never say that.']], [[g, 'Is the lady down there talking to us?'], [g2, 'That is the operator. Stand straight.']],
       ...(night ? [[[g, 'Nice night.'], [g2, 'Too quiet.']], [[g, 'Is the commander asleep?'], [g2, 'The base never is.']]] : [[[g, 'It is hot in this armour.'], [g2, 'Think of snow.']]])]);
     if (orders) out.push([[[g, `${plural(orders, 'order')} waiting for the commander.`], [g2, 'Shh. They are watching.']]]);
     if (cpu != null) out.push([[[g, 'The power plant?'], [g2, cpu >= 90 ? `${cpu} %. I smell smoke.` : cpu >= 75 ? `${cpu} %. Getting hot.` : `${cpu} %. Easy.`]]]);
@@ -185,7 +185,7 @@ const WORLD = (() => {
     return [ram == null ? '' : one(GEM, `${100 - ram} %`, tone(ram, 75, 89), 'Crystals: the memory still free'), cpu == null ? '' : one(GAS, `${100 - cpu} %`, tone(cpu, 75, 89), 'Gas: the computing power still free'), one(DEPOT, `${data.agents.length}/12`, 'good', 'Supply: your agents at work')];
   }
   return {
-    words: { agent: 'Agent', title: 'Live base', operator: 'Operator', go: 'Next message', alt: 'The base: your agents gather, build and defend', done: 'Done!', out: 'leaving on a mission', back: 'back from a mission', calm: 'base safe', raid: 'under attack', siege: 'base overrun', fallen: 'base destroyed', rebuild: 'rebuilding', wait: 'connecting…' },
+    words: { agent: 'Agent', title: 'The base', closer: 'Closer', wider: 'Wider', follow: 'Follow the action by itself', operator: 'Operator', go: 'Next message', alt: 'The base: your agents gather, build and defend', done: 'Done!', out: 'leaving on a mission', back: 'back from a mission', calm: 'base safe', raid: 'under attack', siege: 'base overrun', fallen: 'base destroyed', rebuild: 'rebuilding', wait: 'connecting…' },
     ready: () => !!data, quest, act, diary, statues, agents, sites, threats, parked, missions, facts, names: STORY.names, tale: STORY.tale, told: STORY.told, felt: STORY.felt, flight: STORY.flight, poke: STORY.poke, lines, chats, report, resources,
     idle: () => (fresh() ? !data.agents.length : null), // true: no agent at work · null: we do not know yet
   };
