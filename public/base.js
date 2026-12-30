@@ -9,19 +9,22 @@ const BASE = (() => {
   const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180);
   // Two arrangements of the same base: wide for a computer or an open Fold, tall for a phone held upright. Same places as in art3d/base.py.
   // PREY: what the swarm destroys, in this order: x, y, size
+  // FILL: share of the width taken by the base, against the right edge; the operator is shown in the free corner, on the desert around. FOOT: desert shown below.
+  // SIDE, DOWN: how far the ground pictures go past the base, left and below (art3d/base.py, edges).
   const PLACES = {
-    wide: { end: '', W: 2600, H: 1180, CMD: [-5, 4], PLANT: [10.5, 6.2], PIPE: [[1706, 322], [1235, 341]], SITES: [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], PAD: [-17.9, -8.9], NEST: [22.4, -13.4], ROAM: [23, 11], FRONT: -12, PORT: [8, 13.8], RADAR: [-22, 11.8], BARRACKS: [22.2, 5.8],
+    wide: { end: '', W: 2600, H: 1180, FILL: 0.89, FOOT: 1, SIDE: 336, DOWN: 0, CMD: [-5, 4], PLANT: [10.5, 6.2], PIPE: [[1706, 322], [1235, 341]], SITES: [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], PAD: [-17.9, -8.9], NEST: [22.4, -13.4], ROAM: [23, 11], FRONT: -12, PORT: [8, 13.8], RADAR: [-22, 11.8], BARRACKS: [22.2, 5.8],
       GEMS: [[-19.4, 4.8], [-17.8, 6.6], [-20, 2.2], [-18.8, -0.2], [-16.2, 7.8], [-17.8, -2.6], [-22.6, 5.6], [-23.4, 2]], LAMPS: [[-13, 4.4], [-10.6, -4.4], [-2.7, -7.7], [14.6, 1], [19.6, -1.8], [-19.6, 9.4], [-5, -13.2], [20.4, -8.8]], BLUE: [[3.6, 1], [-20.8, -6.6], [18.2, 12.4]],
       DEPOTS: [[1.6, 7, 6], [4.2, 7.4, 6]], GUARD: [[14.6, -11.4], [18, -9.6], [10.8, -11.2], [6.4, -12.6], [2.4, -11.8], [-1.6, -11.6], [20.6, -5.6], [17, -13]], TANK: [[4.6, -8.6], [12.4, -12.6]], OUT: [[-2.7, -3.6], [-2.4, -8.6]],
-      EDGES: [[26.6, 2.5], [14, 17.6], [-9, -17.6], [-26.6, -5]], PREY: [[14.6, -15, 2.4], [15.2, -4.6, 3.6], [22.2, 5.8, 3.6], [8.2, -4.6, 3.6], [12.4, 13.8, 4], [10.5, 6.2, 3.6], [3.6, 13.8, 4], [1.2, -4.6, 3.6], [-22, 11.8, 2.4], [-12.4, -8.8, 5], [-5, 4, 6]],
+      EDGES: [[26.6, 2.5], [14, 17.6], [-9, -17.6], [-33.5, -5]], PREY: [[14.6, -15, 2.4], [15.2, -4.6, 3.6], [22.2, 5.8, 3.6], [8.2, -4.6, 3.6], [12.4, 13.8, 4], [10.5, 6.2, 3.6], [3.6, 13.8, 4], [1.2, -4.6, 3.6], [-22, 11.8, 2.4], [-12.4, -8.8, 5], [-5, 4, 6]],
       ROAD: { gem: [[-10.4, -2.6]], gas: [[8.4, 1.5], [1.6, 0.1], [-0.6, -1.5]], depot: [[1, 4.8], [0.6, 0.2], [-0.6, -1.5]], site: [[-2.4, -7.9], [-2.6, -3.4]] } },
-    tall: { end: '-tall', W: 1440, H: 1640, CMD: [-3.8, 10], PLANT: [8.6, 8.8], PIPE: [[1030, 440], [950, 406], [860, 386], [712, 392]], SITES: [[-7.6, -2.6], [0, -2.6], [7.6, -2.6]], PAD: [-10.4, -9.7], NEST: [11, -20.4], ROAM: [12, 21], FRONT: -16, PORT: [1.6, 20.6], RADAR: [-11.6, 20.2], BARRACKS: [-9.8, -18.8],
+    tall: { end: '-tall', W: 1440, H: 1640, FILL: 0.9, FOOT: 1.05, SIDE: 176, DOWN: 96, CMD: [-3.8, 10], PLANT: [8.6, 8.8], PIPE: [[1030, 440], [950, 406], [860, 386], [712, 392]], SITES: [[-7.6, -2.6], [0, -2.6], [7.6, -2.6]], PAD: [-10.4, -9.7], NEST: [11, -20.4], ROAM: [12, 21], FRONT: -16, PORT: [1.6, 20.6], RADAR: [-11.6, 20.2], BARRACKS: [-9.8, -18.8],
       GEMS: [[-10.7, 13.4], [-9.2, 15.6], [-11.2, 11], [-11, 8.4], [-7.2, 16.2], [-11, 3.6], [-13, 9.8], [-13, 14.6]], LAMPS: [[-11.5, 0.9], [2.7, 9], [-2.5, -7.4], [4.2, -8.2], [11.3, -8.8], [-5.6, -16.6], [3, -21.8]], BLUE: [[11.4, 4.6], [-11.4, -6.9], [11.2, 18.6]],
       DEPOTS: [[2.9, 14.2, 6], [5.5, 14.6, 6]], GUARD: [[7, -14.6], [10, -13.6], [3.6, -13.6], [0.6, -15.6], [-2.8, -15.2], [-5.4, -13.2], [11.6, -8], [8, -17.4]], TANK: [[2.6, -8], [4.4, -16.4]], OUT: [[-3.8, 1.5], [-3.8, -6.6]],
-      EDGES: [[14.6, 2], [6, 25], [-3, -25], [-14.6, -4.6]], PREY: [[6, -19.4, 2.4], [7.6, -2.6, 3.6], [-9.8, -18.8, 3.6], [0, -2.6, 3.6], [5.6, 20.6, 4], [8.6, 8.8, 3.6], [-2.4, 20.6, 4], [-7.6, -2.6, 3.6], [-11.6, 20.2, 2.4], [-4.9, -9.6, 5], [-3.8, 10, 6]],
+      EDGES: [[14.6, 2], [6, 25], [-3, -27], [-17, -4.6]], PREY: [[6, -19.4, 2.4], [7.6, -2.6, 3.6], [-9.8, -18.8, 3.6], [0, -2.6, 3.6], [5.6, 20.6, 4], [8.6, 8.8, 3.6], [-2.4, 20.6, 4], [-7.6, -2.6, 3.6], [-11.6, 20.2, 2.4], [-4.9, -9.6, 5], [-3.8, 10, 6]],
       ROAD: { gem: [[-8.6, 2.6]], gas: [[6.4, 4.6], [1.8, 4.4], [-1.4, 3.6]], depot: [[2.5, 12.6], [2.3, 5.4], [-1.2, 3.6]], site: [[-3.8, -6.1], [-3.8, 1.5]] } },
   };
   let P, W, H, DOOR, GAS, PADS, SITES, GEMS, DEPOTS, GUARD, NEST, EDGES, PREY;
+  const room = () => `${W}/${Math.round(H * P.FILL * P.FOOT)}`;
   function arrange(name) {
     P = PLACES[name]; ({ W, H, SITES, GEMS, DEPOTS, GUARD, NEST, PREY } = P); EDGES = [NEST, ...P.EDGES];
     DOOR = [P.CMD[0], P.CMD[1] - 6.1]; GAS = [P.PLANT[0] + 0.55, P.PLANT[1] - 2.5]; PADS = [...Array(6)].map((_, i) => [P.PAD[0] + i * 2.2, P.PAD[1]]);
@@ -31,7 +34,7 @@ const BASE = (() => {
   const ROOF = [1.2, 3.2, 2.9, 3.6, 4.5], POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]];
   // sheets: columns, size on the ground, height of the middle
   const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7], v: [2, 5.2, 0.75] };
-  const ART = '?v=5'; // raise it when a drawing changes
+  const ART = '?v=7'; // raise it when a drawing changes
   const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', v: 'ships', dish: 'dish', fly: 'stage-fly' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
   let el, canvas, own, ctx, ground, filming = 0, talk, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
@@ -270,17 +273,19 @@ const BASE = (() => {
     if (sub) { font(`600 ${f * 0.86}px`); ctx.fillStyle = '#c3ced4'; ctx.fillText(sub, x + f * 0.1, base + under); }
     if (more != null) { const b = base + under + f * 0.34; ctx.fillStyle = '#26323a'; ctx.fillRect(x - w / 2 + f * 0.5, b, w - f * 0.8, f * 0.3); ctx.fillStyle = color; ctx.fillRect(x - w / 2 + f * 0.5, b, ((w - f * 0.8) * more) / 100, f * 0.3); }
   }
+  /** A ground picture: the base and the desert around it. */
+  const land = (name, c = ctx) => c.drawImage(scene(name), -P.SIDE, 0, W + P.SIDE, H + P.DOWN);
   const veil = document.createElement('canvas');
   function cover() { // the ruins, uncovered around each building that fell
     if (!ready('ruins')) return;
-    veil.width = W / 2; veil.height = H / 2;
+    veil.width = (W + P.SIDE) / 2; veil.height = (H + P.DOWN) / 2;
     const left = phase === 'rebuild' ? Math.max(0, 1 - since / 4.5) : 1; // what is rebuilt comes back little by little
-    if (phase === 'fallen' || all()) { ctx.globalAlpha = phase === 'siege' ? 1 : left; if (phase !== 'siege' || fell.every((f) => f.r > 38)) { ctx.drawImage(scene('ruins'), 0, 0, W, H); ctx.globalAlpha = 1; return; } ctx.globalAlpha = 1; }
+    if (phase === 'fallen' || all()) { ctx.globalAlpha = phase === 'siege' ? 1 : left; if (phase !== 'siege' || fell.every((f) => f.r > 38)) { land('ruins'); ctx.globalAlpha = 1; return; } ctx.globalAlpha = 1; }
     if (!fell.length) return;
-    const g = veil.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
-    for (const f of fell) { const [x, y] = px(f.x, f.y, 0.8), r = Math.max(1, f.r * S) / 2, c = g.createRadialGradient(x / 2, y / 2, r * 0.55, x / 2, y / 2, r); c.addColorStop(0, '#000'); c.addColorStop(1, '#0000'); g.fillStyle = c; g.fillRect(x / 2 - r, y / 2 - r, 2 * r, 2 * r); }
-    g.globalCompositeOperation = 'source-in'; g.drawImage(scene('ruins'), 0, 0, W / 2, H / 2);
-    ctx.globalAlpha = left; ctx.drawImage(veil, 0, 0, W, H); ctx.globalAlpha = 1;
+    const g = veil.getContext('2d'); g.setTransform(0.5, 0, 0, 0.5, P.SIDE / 2, 0);
+    for (const f of fell) { const [x, y] = px(f.x, f.y, 0.8), r = Math.max(1, f.r * S), c = g.createRadialGradient(x, y, r * 0.55, x, y, r); c.addColorStop(0, '#000'); c.addColorStop(1, '#0000'); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    g.globalCompositeOperation = 'source-in'; land('ruins', g);
+    ctx.globalAlpha = left; ctx.drawImage(veil, -P.SIDE, 0, W + P.SIDE, H + P.DOWN); ctx.globalAlpha = 1;
   }
   /** shot: another canvas that looks at one place of the base, for the small films. */
   function draw(shot) {
@@ -290,11 +295,12 @@ const BASE = (() => {
     const canvas = shot?.canvas || own, wide = canvas.clientWidth, high = canvas.clientHeight, ratio = Math.min(2, devicePixelRatio || 1, (P.end ? 1100 : 2000) / (wide || 1));
     if (!wide || !ready('map') || !ready('units')) return;
     if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) { canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); }
-    const k = shot ? Math.max(wide / W, high / H, wide / (shot.units * S)) : Math.max(wide / W, high / H), still = quiet(), alive = phase !== 'fallen', broken = (x, y) => phase === 'fallen' || (!(phase === 'rebuild' && since > 3) && fell.some((f) => Math.hypot(f.x - x, f.y - y) < f.r));
-    view = { k, dx: (wide - W * k) / 2, dy: (high - H * k) / 2 };
+    const k = shot ? Math.max(wide / W, high / H, wide / (shot.units * S)) : (wide / W) * P.FILL, still = quiet(), alive = phase !== 'fallen', broken = (x, y) => phase === 'fallen' || (!(phase === 'rebuild' && since > 3) && fell.some((f) => Math.hypot(f.x - x, f.y - y) < f.r));
+    view = { k, dx: wide - W * k, dy: 0 };
     if (shot) { const [x, y] = px(...shot.at, 1.4); view.dx = Math.min(0, Math.max(wide - W * k, wide * 0.52 - x * k)); view.dy = Math.min(0, Math.max(high - H * k, high * 0.36 - y * k)); }
     ctx.setTransform(k * ratio, 0, 0, k * ratio, view.dx * ratio, view.dy * ratio);
-    if (alive || !ready('ruins')) ctx.drawImage(scene('map'), 0, 0, W, H);
+    const side = Math.max(0, view.dx) / k, wash = (color) => { ctx.fillStyle = color; ctx.fillRect(-view.dx / k, -view.dy / k, wide / k, high / k); };
+    if (alive || !ready('ruins')) land('map');
     if (alive) {
       sites.forEach((s, i) => { const n = 's' + s.stage; if (s.stage && !(s.lift > 0) && ready(n)) { const [x, y] = px(...SITES[i]); strip(scene(n), i, x, y); } });
     }
@@ -302,9 +308,9 @@ const BASE = (() => {
     cover();
     // the hour where you are: dawn, day, dusk, night; then the shadows of the clouds
     const night = dark();
-    if (night > 0) { ctx.fillStyle = `rgba(5,14,40,${0.46 * night})`; ctx.fillRect(0, 0, W, H); if (night < 1) { ctx.fillStyle = `rgba(255,120,40,${0.16 * Math.sin(night * Math.PI)})`; ctx.fillRect(0, 0, W, H); } }
+    if (night > 0) { wash(`rgba(5,14,40,${0.46 * night})`); if (night < 1) wash(`rgba(255,120,40,${0.16 * Math.sin(night * Math.PI)})`); }
     if (!still) for (let i = 0; i < 3; i++) {
-      const r = H * (0.3 + 0.08 * i), x = ((clock * (13 + 4 * i) + i * W * 0.47) % (W + 2 * r)) - r, y = H * (0.2 + 0.31 * i), g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const r = H * (0.3 + 0.08 * i), x = ((clock * (13 + 4 * i) + i * W * 0.47) % (W + side + 2 * r)) - r - side, y = H * (0.2 + 0.31 * i), g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, 'rgba(8,5,10,.26)'); g.addColorStop(0.55, 'rgba(8,5,10,.16)'); g.addColorStop(1, 'rgba(8,5,10,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
     // lamps, beacons, steam, fires
@@ -371,7 +377,7 @@ const BASE = (() => {
       for (const f of fleet) if (f.x != null && named(f)) { const [x, y] = px(f.x, f.y, f.z + 2.2 * f.size); if (fleet.length > 4 && f.id !== chosen) put(String(f.n), x, y, f.color); else put(f.tag, x, y, f.color, f.sub, f.pct); } // many of them: the number is enough
       for (const u of units.values()) if (!(u.inside > 0) && named(u)) { const [x, y] = px(u.x, u.y, 2.75); put(u.tag, x, y, u.color || '#9fb0ba'); }
     }
-    if (phase === 'siege' || (trouble.big && phase === 'raid')) { ctx.fillStyle = `rgba(255,50,20,${0.04 + 0.05 * slow})`; ctx.fillRect(0, 0, W, H); }
+    if (phase === 'siege' || (trouble.big && phase === 'raid')) wash(`rgba(255,50,20,${0.04 + 0.05 * slow})`);
   }
 
   // ---- time
@@ -434,16 +440,17 @@ const BASE = (() => {
     if (typed < text.length || talk.textContent !== text.slice(0, typed)) { typed = quiet() ? text.length : Math.min(text.length, typed + 2); talk.textContent = text.slice(0, typed); }
     el.querySelector('.bot').classList.toggle('talks', typed < text.length);
   }
+  const answer = () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()); // a click on her, or on what she says
   function choose(id) { chosen = chosen === id ? '' : id; tell(true); if (quiet()) { speak(0); draw(); } }
 
   // ---- the panel around it
   function build() {
     own = canvas = h('canvas', { role: 'img', 'aria-label': WORLD.words.alt });
     ctx = canvas.getContext('2d');
-    ground = h('div', { class: 'ground', style: `aspect-ratio:${W}/${H}` }, canvas);
+    ground = h('div', { class: 'ground', style: `aspect-ratio:${room()}` }, canvas, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT)));
     talk = h('p', { class: 'talk' });
     el = h('section', { class: 'card base' }, h('div', { class: 'plate' }, h('h3', {}, WORLD.words.title), h('div', { class: 'res' })), ground,
-      h('div', { class: 'hud' }, h('button', { class: 'radio', title: WORLD.words.go, onclick: () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()) }, h('span', { class: 'portrait' }, art(BOT)), h('span', { class: 'grow' }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk)), h('div', { class: 'report' })));
+      h('div', { class: 'hud' }, h('button', { class: 'radio', title: WORLD.words.go, onclick: answer }, h('span', { class: 'grow' }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk)), h('div', { class: 'report' })));
     canvas.addEventListener('click', (e) => {
       const b = canvas.getBoundingClientRect(), all = [...units.values(), ...garage.map((t, i) => ({ id: 'pad:' + t.key, x: PADS[i][0], y: PADS[i][1] })), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 }))];
       const hit = all.map((u) => { const [x, y] = px(u.x, u.y, u.z ?? 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id]; }).sort((a, c) => a[0] - c[0])[0];
@@ -456,7 +463,7 @@ const BASE = (() => {
   function fit() {
     const name = canvas.clientWidth < 560 ? 'tall' : 'wide';
     if (!canvas.clientWidth || P === PLACES[name]) return;
-    arrange(name); ground.style.aspectRatio = `${W}/${H}`; load(); still0 = ''; bits = []; shots = []; stains = []; foes = []; guards = [];
+    arrange(name); ground.style.aspectRatio = room(); load(); still0 = ''; bits = []; shots = []; stains = []; foes = []; guards = [];
     if (phase !== 'calm') ruins();
     if (phase === 'raid') { phase = 'calm'; wave = 1; }
     fell = phase === 'fallen' || phase === 'rebuild' ? LOST() : fell.map((_, i) => ({ x: PREY[i][0], y: PREY[i][1], r: PREY[i][2] * 1.5, max: PREY[i][2] * 1.5 }));

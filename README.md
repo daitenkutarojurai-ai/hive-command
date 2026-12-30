@@ -34,7 +34,7 @@ When a build starts or ends, a short film plays once beside your own base, live:
 
 ![Mission accomplished: a build is finished and its goals are ticked](docs/film.jpg)
 
-The operator tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
+The operator, at the bottom left of the base, tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
 
 | The swarm attacks | Nobody works: the base falls |
 |---|---|
