@@ -21,7 +21,7 @@ const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute:
 let toastAt = 0;
 function toast(text) { $('#toast').textContent = text; $('#toast').classList.add('on'); clearTimeout(toastAt); toastAt = setTimeout(() => $('#toast').classList.remove('on'), 2600); }
 
-// Work mode: nothing moves on the whole page. Remembered on this device.
+// Work mode: nothing moves and the animated scenes are hidden. Remembered on this device.
 const calmMotion = matchMedia('(prefers-reduced-motion:reduce)'), workMode = { on: false };
 try { workMode.on = localStorage.getItem('work') === '1'; } catch { /* private window */ }
 document.documentElement.classList.toggle('work', workMode.on);

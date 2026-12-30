@@ -74,6 +74,6 @@ async function tick() {
   ticking = false; timer = setTimeout(tick, 2000);
 }
 $('#work').setAttribute('aria-pressed', String(workMode.on));
-$('#work').onclick = () => { setWork(!workMode.on); toast(workMode.on ? 'Work mode: nothing moves any more.' : 'The animations are back.'); };
+$('#work').onclick = () => { setWork(!workMode.on); toast(workMode.on ? 'Work mode: the animations are hidden.' : 'The animations are back.'); };
 tick();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });

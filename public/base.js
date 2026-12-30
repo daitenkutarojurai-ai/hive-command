@@ -6,38 +6,52 @@
 // nobody at work at all: the swarm takes the base, building after building. The first agent back takes it back.
 // This file knows nothing of the data: WORLD answers its questions (the script loaded just before this one).
 const BASE = (() => {
-  const W = 2200, H = 880, S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180);
+  const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180);
+  // Two arrangements of the same base: wide for a computer or an open Fold, tall for a phone held upright. Same places as in art3d/base.py.
+  // PREY: what the swarm destroys, in this order: x, y, size
+  const PLACES = {
+    wide: { end: '', W: 2200, H: 880, CMD: [-5, 4], PLANT: [10.5, 6.2], SITES: [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], PAD: [-17.9, -8.9], NEST: [20, -10.9], ROAM: [19, 8.5], FRONT: -11,
+      GEMS: [[-19.4, 4.8], [-17.8, 6.6], [-20, 2.2], [-18.8, -0.2], [-16.2, 7.8], [-17.8, -2.6]], LAMPS: [[-13, 4.4], [-10.6, -4.4], [-2.7, -7.7], [14.6, 1.4], [19.6, -1.8]], BLUE: [[3.6, 1], [-20.8, -6.6]],
+      DEPOTS: [[1.6, 7, 6], [4.2, 7.4, 6]], GUARD: [[13.8, -10.7], [17.4, -10.2], [10, -10.9], [6.2, -10.6], [2.4, -11], [-1.4, -10.7], [19.6, -5.4], [15.6, -12]], TANK: [[4.6, -8.6], [12, -11.4]], OUT: [[-2.7, -3.6], [-2.4, -8.6]],
+      EDGES: [[23, 2.5], [9, 14], [-7, -14.4], [-23, -5]], PREY: [[15.2, -4.6, 3.6], [19.4, 9.4, 2], [8.2, -4.6, 3.6], [10.5, 6.2, 3.6], [1.2, -4.6, 3.6], [4.4, 9.4, 2], [1.8, 9, 2], [-12.4, -8.8, 5], [-12.4, 8.8, 2], [-5, 4, 6]],
+      ROAD: { gem: [[-10.4, -2.6]], gas: [[8.4, 1.5], [1.6, 0.1], [-0.6, -1.5]], depot: [[1, 4.8], [0.6, 0.2], [-0.6, -1.5]], site: [[-2.4, -7.9], [-2.6, -3.4]] } },
+    tall: { end: '-tall', W: 1200, H: 1260, CMD: [-3.8, 10], PLANT: [8.6, 8.8], SITES: [[-7.6, -2.6], [0, -2.6], [7.6, -2.6]], PAD: [-10.4, -9.7], NEST: [9.4, -15.4], ROAM: [10.5, 15], FRONT: -13,
+      GEMS: [[-10.7, 13.4], [-9.2, 15.6], [-11.2, 11], [-11, 8.4], [-7.2, 16.2], [-11, 3.6]], LAMPS: [[-11.5, 0.9], [2.7, 9], [-2.5, -7.4], [4.2, -8.2], [11.3, -8.8]], BLUE: [[11.4, 4.6], [-11.4, -6.9]],
+      DEPOTS: [[2.9, 14.2, 6], [5.5, 14.6, 6]], GUARD: [[5.6, -11.8], [8.4, -10.8], [3, -10.6], [0.6, -13], [-3, -12.6], [-6.4, -13.6], [10.6, -7.4], [6.2, -14.4]], TANK: [[2.6, -8], [3.6, -13]], OUT: [[-3.8, 1.5], [-3.8, -6.6]],
+      EDGES: [[13, 2], [6, 19.6], [-3, -19.6], [-13, -4.6]], PREY: [[7.6, -2.6, 3.6], [-9.4, -13.6, 2], [0, -2.6, 3.6], [8.6, 8.8, 3.6], [-7.6, -2.6, 3.6], [5.5, 16.6, 2], [2.9, 16.2, 2], [-4.9, -9.6, 5], [10.5, 16.2, 2], [-3.8, 10, 6]],
+      ROAD: { gem: [[-8.6, 2.6]], gas: [[6.4, 4.6], [1.8, 4.4], [-1.4, 3.6]], depot: [[2.5, 12.6], [2.3, 5.4], [-1.2, 3.6]], site: [[-3.8, -6.1], [-3.8, 1.5]] } },
+  };
+  let P, W, H, DOOR, GAS, PADS, SITES, GEMS, DEPOTS, GUARD, NEST, EDGES, PREY;
+  function arrange(name) {
+    P = PLACES[name]; ({ W, H, SITES, GEMS, DEPOTS, GUARD, NEST, PREY } = P); EDGES = [NEST, ...P.EDGES];
+    DOOR = [P.CMD[0], P.CMD[1] - 6.1]; GAS = [P.PLANT[0] + 0.55, P.PLANT[1] - 2.5]; PADS = [...Array(6)].map((_, i) => [P.PAD[0] + i * 2.2, P.PAD[1]]);
+  }
+  arrange('wide');
   const px = (x, y, z = 0) => [W / 2 + x * S, H / 2 - (y * SIN + z * COS) * S];
-  const GEMS = [[-19.4, 4.8], [-17.8, 6.6], [-20, 2.2], [-18.8, -0.2], [-16.2, 7.8], [-17.8, -2.6]], DOOR = [-5, -2.1], GAS = [11.05, 3.7];
-  const SITES = [[1.2, -4.6], [8.2, -4.6], [15.2, -4.6]], ROOF = [1.2, 3.2, 2.9, 3.6, 4.5];
-  const PADS = [...Array(6)].map((_, i) => [-17.9 + i * 2.2, -8.9]), LAMPS = [[-13, 4.4], [-10.6, -4.4], [-2.7, -7.7], [14.6, 1.4], [19.6, -1.8]], BLUE = [[3.6, 1], [-20.8, -6.6]];
-  const POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]], DEPOTS = [[1.6, 7, 6], [4.2, 7.4, 6]];
-  const GUARD = [[13.8, -10.7], [17.4, -10.2], [10, -10.9], [6.2, -10.6], [2.4, -11], [-1.4, -10.7], [19.6, -5.4], [15.6, -12]];
-  const NEST = [20, -10.9], EDGES = [NEST, [23, 2.5], [9, 14], [-7, -14.4], [-23, -5]];
-  // what the swarm destroys, in this order: x, y, size, when (seconds after the first building)
-  const PREY = [[15.2, -4.6, 3.6], [19.4, 9.4, 2], [8.2, -4.6, 3.6], [10.5, 6.2, 3.6], [1.2, -4.6, 3.6], [4.4, 9.4, 2], [1.8, 9, 2], [-12.4, -8.8, 5], [-12.4, 8.8, 2], [-5, 4, 6]];
+  const ROOF = [1.2, 3.2, 2.9, 3.6, 4.5], POSTS = [[-2.2, -3.3, 7], [0, -3.45, 6], [2.2, -3.3, 5], [-3.5, -0.9, 0]];
   // sheets: columns, size on the ground, height of the middle
   const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7] };
-  const ART = '?v=3'; // raise it when a drawing changes
-  const files = { map: 'base', units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4', fly: 'stage-fly' }, img = {};
+  const ART = '?v=4'; // raise it when a drawing changes
+  const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', fly: 'stage-fly' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
   let el, canvas, ctx, ground, talk, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
   let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
 
-  const get = (k, f) => { if (!img[k]) { img[k] = new Image(); img[k].onload = () => quiet() && el?.isConnected && draw(); img[k].onerror = () => { delete img[k]; setTimeout(() => get(k, f), 4000); }; img[k].src = `/art/${f}.webp${ART}`; } };
-  const load = () => { for (const [k, f] of Object.entries(files)) get(k, f); };
-  const ready = (k) => img[k]?.complete && img[k].naturalWidth;
+  const get = (k, f) => { if (!img[k]) { img[k] = new Image(); img[k].onload = (e) => { e.target.whole = true; if (quiet() && el?.isConnected) draw(); }; img[k].onerror = () => { delete img[k]; setTimeout(() => get(k, f), 4000); }; img[k].src = `/art/${f}.webp${ART}`; } };
+  const load = () => { for (const [k, f] of Object.entries(files)) get(k, f); for (const [k, f] of Object.entries(scenery)) get(k + P.end, f + P.end); };
+  const ruins = () => get('ruins' + P.end, 'ruins' + P.end), scene = (k) => img[k + P.end]; // the pictures that depend on the arrangement
+  const ready = (k) => (/^(map|ruins|s\d)$/.test(k) ? scene(k) : img[k])?.whole; // the ground pictures of this arrangement, not of the other one
   const seed = (s) => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
   const pick = (l) => l[Math.floor(Math.random() * l.length)], near = (n) => (Math.random() - 0.5) * 2 * n;
   const face = (dx, dy) => ((Math.round(-Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
   const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // ---- the workers: where they go next
-  const ROAD = { gem: () => [[-10.4, -2.6]], gas: () => [[8.4, 1.5], [1.6, 0.1], [-0.6, -1.5]], door: () => [], depot: () => [[1, 4.8], [0.6, 0.2], [-0.6, -1.5]], site: (u) => [[u.at[0], -8.15], [-2.4, -7.9], [-2.6, -3.4]] };
+  const road = (place, u) => (place === 'door' ? [] : place === 'site' ? [[u.at[0], SITES[0][1] - 3.55], ...P.ROAD.site] : [...P.ROAD[place]]);
   function send(u, place, target) { // always by the door of the command post
-    const out = u.place === place ? [] : ROAD[u.place](u);
+    const out = u.place === place ? [] : road(u.place, u);
     if (place === 'site') u.at = target;
-    const back = u.place === place ? [] : ROAD[place](u).reverse();
+    const back = u.place === place ? [] : road(place, u).reverse();
     u.path = [...out, ...(out.length || back.length ? [[DOOR[0] + u.lane, DOOR[1] - 0.4]] : []), ...back].map(([x, y]) => [x + u.lane * 0.6, y + u.lane * 0.4]).concat([target]);
     u.place = place;
   }
@@ -106,11 +120,11 @@ const BASE = (() => {
       if (phase === 'fallen' || phase === 'rebuild') { // the winners stroll in the ruins; when the base comes back they go home
         if (phase === 'rebuild') { if (walk(f, ...NEST, 9 * dt)) f.hp = 0; continue; }
         if (f.wait > 0) continue;
-        f.to ||= [near(19), near(8.5) - 1]; if (walk(f, ...f.to, FAST[f.type] * 0.3 * dt)) { f.to = null; f.wait = 2 + Math.random() * 7; }
+        f.to ||= [near(P.ROAM[0]), near(P.ROAM[1]) - 1]; if (walk(f, ...f.to, FAST[f.type] * 0.3 * dt)) { f.to = null; f.wait = 2 + Math.random() * 7; }
         continue;
       }
       const reach = f.type === 'y' ? 5 : f.type === 'b' ? 2.4 : 1.3, g = guards.reduce((b, x) => (!b || far(f, x) < far(f, b) ? x : b), null);
-      const goal = g && (!prey || far(f, g) < 5) ? g : prey ? { x: prey[0] + Math.cos(f.a) * prey[2] * 0.95, y: prey[1] + Math.sin(f.a) * prey[2] * 0.8, wall: prey } : { x: f.x - 3, y: -11 };
+      const goal = g && (!prey || far(f, g) < 5) ? g : prey ? { x: prey[0] + Math.cos(f.a) * prey[2] * 0.95, y: prey[1] + Math.sin(f.a) * prey[2] * 0.8, wall: prey } : { x: f.x - 3, y: P.FRONT };
       if (far(f, goal) > (goal.wall ? 0.5 : reach)) { walk(f, goal.x, goal.y, FAST[f.type] * (siege ? 1.25 : 1) * dt); continue; }
       const aim = goal.wall ? { x: prey[0], y: prey[1] } : goal; f.dir = face(aim.x - f.x, aim.y - f.y);
       if (f.wait <= 0) { f.wait = 0.5 + Math.random() * 0.5; f.bite = 0.22; if (f.type === 'y') shots.push({ a: { x: f.x, y: f.y }, b: { x: aim.x, y: aim.y }, t: 0.45, max: 0.45, spit: true }); else burst((f.x + aim.x) / 2, (f.y + aim.y) / 2, '#ffb04a', 3, 2, 1); }
@@ -138,7 +152,7 @@ const BASE = (() => {
     since += dt;
     if (idle === false) quietFor = 0; else if (idle) quietFor += dt;
     if (phase === 'calm' || phase === 'raid') {
-      if (idle && quietFor > 12) { get('ruins', 'ruins'); fell = []; return go('siege'); }
+      if (idle && quietFor > 12) { ruins(); fell = []; return go('siege'); }
       const t = trouble, n = t.small + t.spit + (t.big ? 1 : 0);
       if (!n) { if (phase === 'raid' && !foes.length) go('calm'); return; }
       if (!foes.length && (wave -= dt) < 0) { // a wave as big as the trouble
@@ -159,15 +173,15 @@ const BASE = (() => {
       if (fell.length === PREY.length && since > 11 + PREY.length * 2.7 + 4) { remember(true); foes = [...foes.filter((f) => f.type === 'b').slice(0, 2), ...foes.filter((f) => f.type !== 'b').slice(0, 11)]; go('fallen'); }
     } else if (phase === 'fallen') {
       if (idle === false) go('rebuild');
-      else if (foes.length < 11) foe(foes.some((f) => f.type === 'b') ? 'z' : 'b', [near(17), near(8)]);
+      else if (foes.length < 11) foe(foes.some((f) => f.type === 'b') ? 'z' : 'b', [near(P.ROAM[0] - 1.5), near(P.ROAM[1] - 1)]);
     } else if (phase === 'rebuild' && since > 6) { foes = []; fell = []; stains = []; wave = 15; go('calm'); }
   }
   function post() { // two guards, and one more for each agent at work
     const t = trouble, n = phase === 'siege' || phase === 'fallen' ? 0 : phase === 'rebuild' ? 0 : Math.min(GUARD.length, 2 + [...units.values()].filter((u) => !u.leaving).length);
-    while (guards.filter((g) => !g.tank).length < n) { const h = GUARD.find((p) => !guards.some((g) => g.home === p)); guards.push({ x: calmNow() ? h[0] : DOOR[0], y: calmNow() ? h[1] : DOOR[1] - 1, way: calmNow() ? [] : [[-2.7, -3.6], [-2.4, -8.6 + near(0.3)]], px: h[0], py: h[1], home: h, dir: 2, walk: 0, fire: 0, kick: 0, busy: 0, hp: 3 }); }
+    while (guards.filter((g) => !g.tank).length < n) { const h = GUARD.find((p) => !guards.some((g) => g.home === p)); guards.push({ x: calmNow() ? h[0] : DOOR[0], y: calmNow() ? h[1] : DOOR[1] - 1, way: calmNow() ? [] : P.OUT.map(([x, y]) => [x, y + near(0.2)]), px: h[0], py: h[1], home: h, dir: 2, walk: 0, fire: 0, kick: 0, busy: 0, hp: 3 }); }
     if (n) while (guards.filter((g) => !g.tank).length > n) guards.splice(guards.findLastIndex((g) => !g.tank), 1);
     const tank = guards.find((g) => g.tank), want = n && t.small + t.spit > 1 || (n && t.big);
-    if (want && !tank) guards.push({ tank: true, x: 4.6, y: -8.6, px: 12, py: -11.4, home: [12, -11.4], dir: 0, walk: 0, fire: 0, kick: 0, busy: 0, hp: 9, rest: 1 }); else if (!want && tank && !foes.length) guards = guards.filter((g) => !g.tank);
+    if (want && !tank) guards.push({ tank: true, x: P.TANK[0][0], y: P.TANK[0][1], px: P.TANK[1][0], py: P.TANK[1][1], home: P.TANK[1], dir: 0, walk: 0, fire: 0, kick: 0, busy: 0, hp: 9, rest: 1 }); else if (!want && tank && !foes.length) guards = guards.filter((g) => !g.tank);
   }
   const calmNow = () => quiet() || !on;
 
@@ -202,26 +216,30 @@ const BASE = (() => {
     ctx.drawImage(sheet, col * n, u.dir * n, n, n, x - w / 2, y - w / 2, w, w); ctx.globalAlpha = 1;
   }
   const shadow = (u, r) => { const [x, y] = px(u.x, u.y); ctx.fillStyle = '#0007'; ctx.beginPath(); ctx.ellipse(x + r * 0.2, y + 3, r, r * 0.42, 0, 0, 7); ctx.fill(); };
-  function label(text, x, y, color, sub, more) { // a name; for a building site, a second line and a bar
-    const f = Math.max(20, 11 / view.k);
-    ctx.font = `700 ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.textAlign = 'center';
-    const small = `600 ${f * 0.86}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`, main = ctx.font; let w = ctx.measureText(text).width;
-    if (sub) { ctx.font = small; w = Math.max(w, ctx.measureText(sub).width); ctx.font = main; }
-    w += f * 0.9; const under = sub ? f * 1.12 : 0, high = f * 1.45 + under + (more != null ? f * 0.5 : 0); y -= under;
-    ctx.fillStyle = '#070b0ed9'; ctx.fillRect(x - w / 2, y - f * 1.18, w, high); ctx.fillStyle = color; ctx.fillRect(x - w / 2, y - f * 1.18, f * 0.22, high);
-    ctx.fillStyle = '#f2f6f8'; ctx.fillText(text, x + f * 0.1, y);
-    if (sub) { ctx.font = small; ctx.fillStyle = '#c3ced4'; ctx.fillText(sub, x + f * 0.1, y += under); }
-    if (more != null) { ctx.fillStyle = '#26323a'; ctx.fillRect(x - w / 2 + f * 0.5, y + f * 0.34, w - f * 0.8, f * 0.3); ctx.fillStyle = color; ctx.fillRect(x - w / 2 + f * 0.5, y + f * 0.34, ((w - f * 0.8) * more) / 100, f * 0.3); }
+  /** A name; for a building site, a second line and a bar. It moves up until it covers no other one, and stays inside the picture. */
+  function label(taken, text, x, y, color, sub, more) {
+    const f = Math.max(20, (P.end ? 10 : 11) / view.k), font = (n) => { ctx.font = `${n} "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; };
+    ctx.textAlign = 'center'; font(`700 ${f}px`); let w = ctx.measureText(text).width;
+    if (sub) { font(`600 ${f * 0.86}px`); w = Math.max(w, ctx.measureText(sub).width); }
+    w += f * 0.9; const under = sub ? f * 1.12 : 0, high = f * 1.45 + under + (more != null ? f * 0.5 : 0); y -= under + f * 1.18;
+    x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x)); y = Math.max(4, y);
+    for (let i = 0; i < 8; i++) { const hit = taken.find((t) => Math.abs(t.x - x) < (t.w + w) / 2 + 3 && y < t.y + t.h + 3 && y + high > t.y - 3); if (!hit) break; if (hit.y - high - 4 < 4) { y = hit.y + hit.h + 4; break; } y = hit.y - high - 4; }
+    taken.push({ x, y, w, h: high }); const base = y + f * 1.18;
+    ctx.fillStyle = '#070b0ed9'; ctx.fillRect(x - w / 2, y, w, high); ctx.fillStyle = color; ctx.fillRect(x - w / 2, y, f * 0.22, high);
+    font(`700 ${f}px`); ctx.fillStyle = '#f2f6f8'; ctx.fillText(text, x + f * 0.1, base);
+    if (sub) { font(`600 ${f * 0.86}px`); ctx.fillStyle = '#c3ced4'; ctx.fillText(sub, x + f * 0.1, base + under); }
+    if (more != null) { const b = base + under + f * 0.34; ctx.fillStyle = '#26323a'; ctx.fillRect(x - w / 2 + f * 0.5, b, w - f * 0.8, f * 0.3); ctx.fillStyle = color; ctx.fillRect(x - w / 2 + f * 0.5, b, ((w - f * 0.8) * more) / 100, f * 0.3); }
   }
-  const veil = document.createElement('canvas'); veil.width = W / 2; veil.height = H / 2;
+  const veil = document.createElement('canvas');
   function cover() { // the ruins, uncovered around each building that fell
     if (!ready('ruins')) return;
+    veil.width = W / 2; veil.height = H / 2;
     const left = phase === 'rebuild' ? Math.max(0, 1 - since / 4.5) : 1; // what is rebuilt comes back little by little
-    if (phase === 'fallen' || all()) { ctx.globalAlpha = phase === 'siege' ? 1 : left; if (phase !== 'siege' || fell.every((f) => f.r > 38)) { ctx.drawImage(img.ruins, 0, 0, W, H); ctx.globalAlpha = 1; return; } ctx.globalAlpha = 1; }
+    if (phase === 'fallen' || all()) { ctx.globalAlpha = phase === 'siege' ? 1 : left; if (phase !== 'siege' || fell.every((f) => f.r > 38)) { ctx.drawImage(scene('ruins'), 0, 0, W, H); ctx.globalAlpha = 1; return; } ctx.globalAlpha = 1; }
     if (!fell.length) return;
     const g = veil.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
     for (const f of fell) { const [x, y] = px(f.x, f.y, 0.8), r = Math.max(1, f.r * S) / 2, c = g.createRadialGradient(x / 2, y / 2, r * 0.55, x / 2, y / 2, r); c.addColorStop(0, '#000'); c.addColorStop(1, '#0000'); g.fillStyle = c; g.fillRect(x / 2 - r, y / 2 - r, 2 * r, 2 * r); }
-    g.globalCompositeOperation = 'source-in'; g.drawImage(img.ruins, 0, 0, W / 2, H / 2);
+    g.globalCompositeOperation = 'source-in'; g.drawImage(scene('ruins'), 0, 0, W / 2, H / 2);
     ctx.globalAlpha = left; ctx.drawImage(veil, 0, 0, W, H); ctx.globalAlpha = 1;
   }
   function draw() {
@@ -231,18 +249,18 @@ const BASE = (() => {
     const k = Math.max(wide / W, high / H), still = quiet(), alive = phase !== 'fallen', broken = (x, y) => phase === 'fallen' || (!(phase === 'rebuild' && since > 3) && fell.some((f) => Math.hypot(f.x - x, f.y - y) < f.r));
     view = { k, dx: (wide - W * k) / 2, dy: (high - H * k) / 2 };
     ctx.setTransform(k * ratio, 0, 0, k * ratio, view.dx * ratio, view.dy * ratio);
-    if (alive || !ready('ruins')) ctx.drawImage(img.map, 0, 0, W, H);
+    if (alive || !ready('ruins')) ctx.drawImage(scene('map'), 0, 0, W, H);
     if (alive) {
-      sites.forEach((s, i) => { const n = 's' + s.stage; if (s.stage && !(s.lift > 0) && ready(n)) ctx.drawImage(img[n], 25 + i * 350, 0, 350, 360, 985 + i * 350, 440, 350, 360); });
+      sites.forEach((s, i) => { const n = 's' + s.stage; if (s.stage && !(s.lift > 0) && ready(n)) { const [x, y] = px(...SITES[i]); ctx.drawImage(scene(n), (P.end ? 0 : 25) + i * (SITES[1][0] - SITES[0][0]) * S, 0, 350, 360, Math.round(x - 175), Math.round(y - 153.9), 350, 360); } });
     }
     for (const s of stains) { const [x, y] = px(s.x, s.y), r = 34 * (s.r || 1); ctx.globalAlpha = Math.min(0.6, s.t / 12); ctx.fillStyle = s.c; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
     cover();
     // lamps, beacons, steam, fires
     const slow = still ? 0.6 : 0.5 + 0.5 * Math.sin(clock * 2.4), lamp = (x, y, c, a) => !broken(x, y) && glow(x, y, 1.8, c, 40, a);
-    for (const [x, y] of LAMPS) lamp(x, y, '#ff9a2c', 0.55 + 0.12 * slow);
-    for (const [x, y] of BLUE) lamp(x, y, '#35b6ff', 0.6);
+    for (const [x, y] of P.LAMPS) lamp(x, y, '#ff9a2c', 0.55 + 0.12 * slow);
+    for (const [x, y] of P.BLUE) lamp(x, y, '#35b6ff', 0.6);
     for (const [i, [x, y]] of GEMS.entries()) glow(x, y, 0.9, '#35b6ff', 62, 0.2 + (still ? 0 : 0.14 * Math.sin(clock * 1.7 + i)));
-    if (!broken(-5, 4)) { glow(-7.4, 5, 5.55, '#ff3a20', 26, still || clock % 1.6 < 0.25 ? 1 : 0.1); glow(DOOR[0], DOOR[1] + 1.9, 1.3, '#ff9a2c', 60, 0.35 + 0.15 * slow); }
+    if (!broken(...P.CMD)) { glow(P.CMD[0] - 2.4, P.CMD[1] + 1, 5.55, '#ff3a20', 26, still || clock % 1.6 < 0.25 ? 1 : 0.1); glow(DOOR[0], DOOR[1] + 1.9, 1.3, '#ff9a2c', 60, 0.35 + 0.15 * slow); }
     glow(...NEST, 0.4, '#a8e02a', 70, 0.25 + 0.2 * slow);
     sites.forEach((s, i) => { const [x, y] = SITES[i]; if (!broken(x, y)) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) glow(x + a * 2.9, y + b * 2.25, 0.7, s.color, s.stage ? 32 : 18, !s.stage || still ? 0.6 : (clock * 1.5 + a + b) % 2 < 1 ? 1 : 0.25); });
     const burning = phase === 'fallen' ? PREY : fell;
@@ -273,10 +291,10 @@ const BASE = (() => {
       if (!(s.lift > 0) || !ready('fly')) return;
       const t = 6 - s.lift, up = 14 * t * t, [x, y] = SITES[i];
       for (const a of [-2, 0, 2]) glow(x + a, y - 0.4, up / (S * COS) + 0.3, '#ff9a2c', 60 + Math.random() * 30, 0.9);
-      ctx.drawImage(img.fly, 25 + i * 350, 0, 350, 360, 985 + i * 350, 440 - up, 350, 360);
+      ctx.drawImage(img.fly, 25 + i * 350, 0, 350, 360, px(x, y)[0] - 175, px(x, y)[1] - 153.9 - up, 350, 360);
       if (Math.random() < 0.7) puff(x + near(2.5), y - 0.8, 0.2, '#c9a98a');
     });
-    if (!still && alive && Math.random() < 0.12 && !broken(10.5, 6.2)) puff(pick([8.95, 9.9]), 6.9, 3.7, '#9fc98a');
+    if (!still && alive && Math.random() < 0.12 && !broken(...P.PLANT)) puff(P.PLANT[0] - pick([1.55, 0.6]), P.PLANT[1] + 0.7, 3.7, '#9fc98a');
     for (const s of shots) {
       const [x1, y1] = px(s.a.x, s.a.y, 1), [x2, y2] = px(s.b.x, s.b.y, 0.6);
       if (s.spit) { const t = 1 - s.t / s.max; glow(s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t, 1.2 + Math.sin(t * 3.14) * 1.4, '#a8e02a', 26, 1); continue; }
@@ -289,7 +307,7 @@ const BASE = (() => {
     }
     // names last, short, always readable
     if (alive && phase !== 'rebuild') {
-      const taken = [], put = (text, x, y, c, sub, more) => { for (let i = 0; i < 6 && taken.some(([a, b]) => Math.abs(a - x) < 120 && Math.abs(b - y) < 38); i++) y -= 40; taken.push([x, y]); label(text, x, y, c, sub, more); };
+      const taken = [], put = (...what) => label(taken, ...what);
       sites.forEach((s, i) => { if (broken(...SITES[i])) return; const [x, y] = px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4); put(s.lift > 0 ? WORLD.words.done : s.tag, x, y, s.stage || s.lift > 0 ? s.color : '#6d7c85', s.lift > 0 ? '' : [s.team, s.pct == null ? '' : `${s.pct} %`, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · '), s.lift > 0 || s.pct == null ? null : s.pct); });
       for (const u of units.values()) if (!(u.inside > 0)) { const [x, y] = px(u.x, u.y, 2.75); put(u.tag, x, y, u.color || '#9fb0ba'); }
     }
@@ -309,10 +327,10 @@ const BASE = (() => {
     const idle = WORLD.idle(), t = trouble, n = t.small + t.spit + (t.big ? 1 : 0), here = [...units.values()].filter((u) => !u.leaving);
     if (idle) quietFor = Math.max(quietFor, since0 ? (Date.now() - since0) / 1000 : 0);
     const lost = idle === null ? phase === 'fallen' : idle && (phase === 'fallen' || quietFor > 12);
-    const now = JSON.stringify([lost, t, here.map((u) => [u.id, u.job, u.site, u.color]), sites.length]);
+    const now = JSON.stringify([P.end, lost, t, here.map((u) => [u.id, u.job, u.site, u.color]), sites.length]);
     if (now !== still0) {
       still0 = now; bits = []; shots = []; stains = []; foes = []; fell = lost ? LOST() : []; phase = lost ? 'fallen' : n ? 'raid' : 'calm';
-      if (lost) { get('ruins', 'ruins'); remember(true); }
+      if (lost) { ruins(); remember(true); }
       units = new Map(here.map((u) => [u.id, u]));
       for (const u of here) { // each one at its post, by its rank among those who do the same
         const k = rank(u), s = u.job === 'site' && SITES[u.site], [x, y, dir] = u.job === 'gem' ? [GEMS[k % 6][0] + 1.7 + Math.floor(k / 6) * 1.7, GEMS[k % 6][1] - 0.7, 4] : u.job === 'gas' ? [GAS[0] - 0.4 - k * 1.7, GAS[1] - 1.5, 6]
@@ -321,7 +339,7 @@ const BASE = (() => {
       }
       guards = []; post(); for (const g of guards) { [g.x, g.y] = g.home; g.dir = g.tank ? 0 : 1; g.way = []; }
       const put = (type, x, y, dir) => { foe(type, [x, y]); Object.assign(foes.at(-1), { x, y, dir }); };
-      if (lost) for (let i = 0; i < 11; i++) put(i ? 'z' : 'b', ((i * 7) % 36) - 18, ((i * 5) % 15) - 9, i % 8); else for (let i = 0; i < Math.min(5, n * 2); i++) put(i < t.spit ? 'y' : 'z', 20.4 - (i % 3) * 2.4 - (i > 2 ? 1.2 : 0), i > 2 ? -8.4 : -12.3, 5);
+      if (lost) for (let i = 0; i < 11; i++) put(i ? 'z' : 'b', (((i * 7) % 36) / 18 - 1) * P.ROAM[0], (((i * 5) % 15) / 7.5 - 1) * P.ROAM[1], i % 8); else for (let i = 0; i < Math.min(5, n * 2); i++) put(i < t.spit ? 'y' : 'z', NEST[0] + 0.4 - (i % 3) * 2.4 - (i > 2 ? 1.2 : 0), NEST[1] + (i > 2 ? 2.5 : -1.4), 5);
       mood();
     }
     draw(); speak(performance.now());
@@ -355,13 +373,13 @@ const BASE = (() => {
     if (typed < text.length || talk.textContent !== text.slice(0, typed)) { typed = quiet() ? text.length : Math.min(text.length, typed + 2); talk.textContent = text.slice(0, typed); }
     el.querySelector('.bot').classList.toggle('talks', typed < text.length);
   }
-  function choose(id) { chosen = chosen === id ? '' : id; look(); tell(true); if (quiet()) { speak(0); draw(); } }
+  function choose(id) { chosen = chosen === id ? '' : id; tell(true); if (quiet()) { speak(0); draw(); } }
 
   // ---- the panel around it
   function build() {
     canvas = h('canvas', { role: 'img', 'aria-label': WORLD.words.alt });
     ctx = canvas.getContext('2d');
-    ground = h('div', { class: 'ground' }, canvas);
+    ground = h('div', { class: 'ground', style: `aspect-ratio:${W}/${H}` }, canvas);
     talk = h('p', { class: 'talk' });
     el = h('section', { class: 'card base' }, h('div', { class: 'plate' }, h('h3', {}, WORLD.words.title), h('div', { class: 'res' })), ground,
       h('div', { class: 'hud' }, h('button', { class: 'radio', title: WORLD.words.go, onclick: () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()) }, h('span', { class: 'portrait' }, art(BOT)), h('span', { class: 'grow' }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk)), h('div', { class: 'report' })));
@@ -371,11 +389,18 @@ const BASE = (() => {
       choose(hit && hit[0] < 44 ? hit[1] : chosen);
     });
     new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas);
+    new ResizeObserver(fit).observe(canvas);
   }
-  /** On a phone the base is wider than the screen: bring the chosen one into view. */
-  function look() {
-    const p = chosen.startsWith('pad:') ? PADS[garage.findIndex((t) => 'pad:' + t.key === chosen)] : chosen.startsWith('site') ? SITES[+chosen.slice(4)] : null, u = units.get(chosen) || (p && { x: p[0], y: p[1] });
-    if (u) ground.scrollTo({ left: view.dx + px(u.x, u.y)[0] * view.k - ground.clientWidth / 2, behavior: quiet() ? 'auto' : 'smooth' });
+  /** The whole base always fits: turned upright on a narrow screen, laid out wide elsewhere, even when a Fold opens or closes. */
+  function fit() {
+    const name = canvas.clientWidth < 560 ? 'tall' : 'wide';
+    if (!canvas.clientWidth || P === PLACES[name]) return;
+    arrange(name); ground.style.aspectRatio = `${W}/${H}`; load(); still0 = ''; bits = []; shots = []; stains = []; foes = []; guards = [];
+    if (phase !== 'calm') ruins();
+    if (phase === 'raid') { phase = 'calm'; wave = 1; }
+    fell = phase === 'fallen' || phase === 'rebuild' ? LOST() : fell.map((_, i) => ({ x: PREY[i][0], y: PREY[i][1], r: PREY[i][2] * 1.5, max: PREY[i][2] * 1.5 }));
+    for (const u of units.values()) Object.assign(u, { x: DOOR[0], y: DOOR[1] - 0.5, path: [], next: null, after: null, load: '', place: 'door', work: 0, inside: 0, rest: 0, at: SITES[0] }); // everybody starts again from the door
+    mood(); if (quiet()) still(); else draw();
   }
   /** New data: who came, who left, what is being built. */
   function update() {
@@ -386,7 +411,7 @@ const BASE = (() => {
     const idle = WORLD.idle();
     since0 = idle ? since0 || Date.now() : 0; if (idle === false) quietFor = 0;
     if (idle === null) { if (!told) sites = WORLD.sites().map((s) => ({ ...s, stage: 0, lift: 0 })); return tell(); } // no news: everything stays as it was
-    if (!told && idle && seenFallen()) { get('ruins', 'ruins'); phase = 'fallen'; fell = LOST(); mood(); } // already seen: straight to the ruins
+    if (!told && idle && seenFallen()) { ruins(); phase = 'fallen'; fell = LOST(); mood(); } // already seen: straight to the ruins
     if (!idle) remember(false);
     told = true;
     const here = new Set();
@@ -406,7 +431,7 @@ const BASE = (() => {
     tell();
   }
   return {
-    view() { load(); setTimeout(() => get('ruins', 'ruins'), 8000); if (!el) { build(); mood(); } update(); const at = ground.scrollLeft; queueMicrotask(() => { ground.scrollLeft = at || (ground.scrollWidth - ground.clientWidth) * 0.5; wake(); }); return el; },
+    view() { if (!el) arrange(innerWidth < 600 ? 'tall' : 'wide'); load(); setTimeout(ruins, 8000); if (!el) { build(); mood(); } update(); queueMicrotask(() => { if (el.isConnected) fit(); wake(); }); return el; },
     update() { if (el?.isConnected) { update(); wake(); } },
     wake() { if (el?.isConnected) wake(); },
     run(seconds, step = 0.05) { for (let t = 0; t < seconds - 1e-6; t += step) tick(step); draw(); return this.now(); }, // for the tests: lets time go by at once

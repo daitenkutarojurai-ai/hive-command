@@ -34,7 +34,11 @@ The operator tells you all of it in plain sentences. Click a worker or a site an
 |---|---|
 | ![A raid](docs/raid.jpg) | ![The ruins](docs/ruins.jpg) |
 
-**Work mode**, top right, stops every animation: one still picture that stays true. Your choice is remembered, and the system setting "reduce motion" does the same.
+The base always fits your window. In a narrow one it turns upright, so nothing scrolls sideways:
+
+<img src="docs/narrow.jpg" width="280" alt="The base in a narrow window">
+
+**Work mode**, top right, hides every animated scene behind a black band and keeps the words and the numbers. Your choice is remembered. With the system setting "reduce motion", the base stays on screen as one still picture that is drawn again when something changes.
 
 ## Name your projects
 

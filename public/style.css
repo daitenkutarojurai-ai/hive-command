@@ -26,7 +26,7 @@ main{max-width:1800px;margin:auto;padding:0 26px}.wait{text-align:center;color:v
 /* ---- the base */
 .command{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(280px,1fr);gap:16px}.base{padding-bottom:0;display:flex;flex-direction:column}
 .plate{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:-18px -18px 0;padding:9px 18px;background:linear-gradient(180deg,#34434d,#222d35);border-bottom:2px solid #0009}
-.ground{margin:0 -18px;aspect-ratio:5/2;max-height:640px;overflow:hidden;background:#3a2418;position:relative}.ground canvas{display:block;width:100%;height:100%;cursor:pointer}
+.ground{margin:0 -18px;aspect-ratio:5/2;overflow:hidden;background:#3a2418;position:relative}.ground canvas{display:block;width:100%;height:100%;cursor:pointer}
 .res{display:flex;gap:8px;flex-wrap:wrap}.res .r{display:flex;gap:6px;align-items:center;padding:3px 10px 3px 6px;background:#070b0ecc;border:1px solid #0009;border-bottom:3px solid var(--c);font-size:14px}.res b{color:var(--c)}
 .hud{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin:0 -18px;padding:14px 18px;border-top:4px solid #46565f;background:linear-gradient(180deg,#27333b,#151c21);flex:1}
 .radio{display:flex;gap:18px;align-items:flex-start;text-align:left;background:none;border:0;padding:0;min-width:0}.grow{flex:1;min-width:0}.radio b{font:700 13px var(--head);text-transform:uppercase;letter-spacing:.08em;color:#6fd0ff}.talk{margin:6px 0 0;min-height:6em;font-size:17px;line-height:1.5}
@@ -38,9 +38,11 @@ main{max-width:1800px;margin:auto;padding:0 26px}.wait{text-align:center;color:v
 .order small{display:flex;gap:6px;align-items:center;color:var(--dim)}.order small i{width:9px;height:9px;background:var(--c)}.order.alert small{color:#ffb3a8}.order.alert{border-color:var(--bad)}.order h4{font:700 22px/1.2 var(--head);margin:12px 0 8px}.order p{margin:0;color:#c3ced4}.order[data-go=yes]{border-color:var(--good)}.order[data-go=no]{border-color:var(--bad)}
 .two-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two-buttons button{padding:13px;font-weight:600}.yes{background:linear-gradient(180deg,#ffb25a,#e07d18);color:#1c0d00;border:0}.none{margin:auto;text-align:center;padding:30px 10px;color:var(--dim)}.none b{color:var(--ink);font:700 19px var(--head)}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#e8eef0;color:#0b0f12;padding:10px 18px;border-radius:4px;transition:transform .25s;z-index:9}#toast.on{transform:translate(-50%,0)}
-/* ---- work mode: nothing moves */
+/* ---- work mode: nothing moves, and no animated scene is shown; words and numbers stay */
 #work{display:flex;gap:8px;align-items:center}#work i{width:30px;height:16px;flex:none;border-radius:9px;background:#0b1013;border:1px solid var(--line);position:relative}#work i:after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:var(--steel)}#work[aria-pressed=true] i{background:#1d3a16;border-color:var(--good)}#work[aria-pressed=true] i:after{left:16px;background:var(--good)}
 html.work *,html.work *:before,html.work *:after{animation:none!important;transition:none!important}
+html.work :is(.ground canvas,.portrait,#eye){display:none!important}html.work .talk{min-height:0}html.work .report{max-height:none}
+html.work .ground{aspect-ratio:auto!important;height:38px;background:#000;display:flex;align-items:center;justify-content:center}html.work .ground:after{content:"Work mode: animations hidden";color:#8b9aa2;font-size:13px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-width:1100px){.command{grid-template-columns:minmax(0,1fr)}.pile{min-height:180px}}
-@media(max-width:800px){header{padding:12px 14px}main{padding:0 12px}.ground{height:300px;aspect-ratio:auto;overflow-x:auto;scrollbar-width:none}.ground canvas{width:760px;max-width:none;min-width:100%}.hud{grid-template-columns:1fr}.report{max-height:none}.radio{gap:12px}.portrait{width:118px;height:118px}.talk{font-size:15px;min-height:6em}#work .w{display:none}}
+@media(max-width:800px){header{padding:12px 14px}main{padding:0 12px}.hud{grid-template-columns:1fr}.report{max-height:none}.radio{gap:12px}.portrait{width:118px;height:118px}.talk{font-size:15px;min-height:6em}#work .w{display:none}}
