@@ -21,9 +21,15 @@ GARAGE = [{"name": "Weekly report", "when": "Mondays, 08:00"}, {"name": "Backup 
 
 TROPHIES = [{"title": "Rain radar launch video", "project": "fern", "count": 612000, "unit": "views"}, {"title": "Orbit Shop 2.0", "project": "orbit", "count": 74000, "unit": "downloads"}]
 
+# what was finished: some of it before you came, the rest during the round (second of the round, kind, title, project)
+BEFORE = [(41, "agent", "Shrink the product pictures", "orbit"), (96, "build", "Tidal Notes 2.3", "tidal"), (163, "agent", "Translate the settings page", "tidal"), (240, "build", "Storm warnings", "fern")]
+DURING = [(48, "agent", "Update the price table", "orbit"), (118, "build", "Orbit Shop 3.0", "orbit"), (150, "agent", "Rain radar on the map", "fern")]
+
 
 def state():
-    t = (time.time() - START) % ROUND
+    t, lap = (time.time() - START) % ROUND, int((time.time() - START) // ROUND)
+    finished = [{"id": f"{lap}-{at}", "kind": kind, "title": title, "project": project, "at": int(time.time() - t + at)} for at, kind, title, project in reversed(DURING) if t >= at] + [
+        {"id": f"before-{ago}", "kind": kind, "title": title, "project": project, "at": int(START - ago * 60)} for ago, kind, title, project in BEFORE]
     working = t < 170 or t > 245  # everybody rests between 170 and 245 seconds: the base falls
     here = CREW if t < 150 else CREW[:4] if t < 170 else CREW[:max(1, int((t - 235) / 10))] if working else []
     crew = []
@@ -34,4 +40,4 @@ def state():
     up = lambda a, b, s: min(100, int(a + (b - a) * t / s))
     builds = [{"project": "orbit", "title": "Orbit Shop 3.0", "goals": ["Three plans instead of five", "Checkout in two steps", "48 tests pass", "Online"], "pct": up(56, 100, 120)}, {"project": "tidal", "title": "Offline notes", "goals": ["Works without a network", "Nothing lost when two people write", "Online"], "pct": up(28, 74, ROUND)}, {"project": "fern", "title": "Radar map tiles", "pct": up(4, 48, ROUND)}]
     cpu = 94 if 95 < t < 130 else 12 if not working else 58 + int(t / 4) % 9
-    return {"demo": True, "projects": PROJECTS, "agents": crew, "builds": [b for b in builds if b["pct"] < 100], "cards": CARDS if t > 35 else CARDS[1:], "machine": {"cpu": cpu, "ram": 61}, "garage": GARAGE, "trophies": TROPHIES}
+    return {"demo": True, "projects": PROJECTS, "agents": crew, "builds": [b for b in builds if b["pct"] < 100], "cards": CARDS if t > 35 else CARDS[1:], "machine": {"cpu": cpu, "ram": 61}, "garage": GARAGE, "finished": finished, "trophies": TROPHIES}

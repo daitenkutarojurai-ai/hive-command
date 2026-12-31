@@ -29,7 +29,9 @@ Python 3.9 or newer. Nothing to install, no account, no API key, and nothing lea
 | Raiders from the south | A card marked `alert` waits for you |
 | A giant | Your computer is above 90 % |
 | The base in ruins | No agent is working. The first one back rebuilds it |
-| A squad boards a dropship, and the second screen follows it | It goes to a build, or to an agent at work. It comes back with the news |
+| A squad boards a dropship, and the second screen follows it | It goes to a build, or to an agent at work |
+| It comes home with a crate or a cogwheel over its head | A build reached 100 %, or an agent finished its work |
+| The objects on the ground, in the colour of their project | Everything that was finished in the last eight hours |
 | A nest, and its life bar | A build, and what is left to do |
 | Golden wardens at a gate | Orders that wait for your answer |
 | The camp fire | Nobody works, so nobody walks |
@@ -41,23 +43,23 @@ When a build starts or ends, a short film plays once beside your own base, live:
 
 ![Mission accomplished: a build is finished and its goals are ticked](docs/film.jpg)
 
-The operator, at the bottom left of the base, tells you all of it in plain sentences. Click a worker or a site and she talks about that one.
+**What is finished stays in sight.** The squad stays out until a task ends. Then it finds an object on the road, brings it home and puts it down at the base, where it stays for eight hours. The list "Brought back", beside the base, says what each one is and when it was finished. Finished while the page was closed? The squad lands with it when you come back.
 
-The others talk too: workers say what they are really doing, soldiers complain about everything, the swarm has opinions. And something is going on. Milo, a recruit, has noticed that time skips when nobody is looking. The story goes on from one visit to the next, and most of what they find strange is true of the page. Touch a soldier: they answer.
+The operator, at the bottom left of the base, says one thing: how the base is doing right now. Click a worker, a site or an object and she talks about that one.
 
-Every agent has a character, always the same one: a poet, a pessimist, somebody who knows the rule book by heart. The operator never leaves her corner. Everybody else speaks in the radio panel beside the base, with their face, their name, where they are and the last lines, so nothing covers the scene.
+The others say little: one short sentence above their head, with their name, then a long silence. More than half of the time it is what they are really working on, the rest is a joke. Every agent has a character, always the same one: a poet, a pessimist, somebody who knows the rule book by heart. Touch one: they answer at once.
 
-The view comes a little closer to whoever speaks or to a ship that leaves, by itself; **Auto** turns that off. **+** and **−** zoom, drag to move, and a small map shows where you are. At most a few guards and workers are drawn at the same time: enough to follow, and the lists under the base name them all.
+The view comes a little closer to the ship that brings something back, by itself; **Auto** turns that off. **+** and **−** zoom, drag to move, and a small map shows where you are. At most a few guards and workers are drawn at the same time: enough to follow, and the lists under the base name them all.
 
 ## The expedition
 
-![The base in orbit, and beside it the squad on its expedition, waiting for an order](docs/expedition.jpg)
+![The base in orbit, and beside it the squad on its expedition, on the road](docs/expedition.jpg)
 
-Five soldiers walk out of the command post, board a dropship and leave the base. From there the second screen follows them: the landing, the winding road, the bridge, the nests, the way back. Each project has its own land: a temple under the ash with a river of fire, a town the swarm is eating, a station over the void, the living world of the swarm. Where they go, what they fight and when they rest all come from your real work. Sometimes they ask you for an order, and you have fifteen seconds to choose: attack a nest or sneak past it, look at what waits for you or leave it for later. Without an answer, they decide.
+Five soldiers walk out of the command post, board a dropship and leave the base. From there the second screen follows them: the landing, the winding road, the bridge, the nests, the way back. Each project has its own land: a temple under the ash with a river of fire, a town the swarm is eating, a station over the void, the living world of the swarm. Where they go, what they fight and when they rest all come from your real work. From time to time they ask you for an order, never more than once every eight minutes, and you have twenty seconds to choose. Without an answer, they decide.
 
-Thirteen questions also come up on the road: two paths, a door without a wall, a lost little creature. Your answer changes what happens next, a fight, a storm, a camp, or a piece of an old lamp. Twelve pieces make it whole.
+Thirteen questions can come up on the road: two paths, a door without a wall, a lost little creature. Your answer changes what happens next, a fight, a storm, a camp, or a piece of an old lamp. Twelve pieces make it whole.
 
-Thirty-five short episodes are told on the way, one after the other, from one visit to the next. They meet people too. One at a time, those people come and stay at the base for a while, tired and not very polite. Click the screen to open the journal.
+Click the screen to open the journal: what they did today, thirty-five short episodes of their adventures, and the story of the base, to read one at a time, when you feel like it. One at a time too, the people of these stories come and stay at the base for a while, tired and not very polite.
 
 Under the base, one small column per project lists every agent and every build.
 
@@ -106,7 +108,7 @@ Any script or agent can drop a small file, and it shows up on the page.
 {"id": "any-name", "answer": "yes", "note": "", "at": 1798620038}
 ```
 
-**A build to follow**: `~/.hive-command/builds/<any-name>.json`. Write it again when the number changes, delete it when it is over.
+**A build to follow**: `~/.hive-command/builds/<any-name>.json`. Write it again when the number changes. At 100, the squad brings it back to the base; delete the file whenever you like after that.
 
 ```json
 { "project": "orbit-shop", "title": "Orbit Shop 3.0", "pct": 56, "goals": ["Checkout in two steps", "All tests pass", "Online"] }
@@ -153,8 +155,8 @@ Two small Python files and five small JavaScript files, no framework, no build s
 | `hive.py` | The local server: sessions, computer, cards, builds |
 | `demo.py` | The made-up studio of `--demo` |
 | `public/base.js` | The base: movement, fights, fall and rebuilding, drawn on a canvas |
-| `public/story.js` | The story of Vega, Milo and the operator, in chapters, and how they react to you |
-| `public/world.js` | What the base shows, what the operator says, and the small talk (`chats`) |
+| `public/story.js` | The story of Vega, Milo and the operator, in chapters, and what they answer when they are touched |
+| `public/world.js` | What the base shows, what the operator says (`line`), and what the others say (`quip`) |
 | `public/cinema.js` | The two films, at the start and at the end of a build |
 | `public/app.js` | The page around it: the cards and work mode |
 | `public/kit.js` | Small helpers they share |

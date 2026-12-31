@@ -3,10 +3,12 @@
 // a worker = an agent at work, in the colour of its project · crystals = it reads and searches · gas = it runs commands · building site = it writes
 // one building site per project: its building grows with the true progress of what is being made there, and takes off when it is finished
 // the swarm = the problems: a few raiders for each alert, a giant when the server is close to its limit
-// the squad leaves in a dropship for something being made right now (WORLD.missions): the small screen follows it (trek.js), then the ship brings it back
+// the squad is out there while something is being made (WORLD.missions): the small screen follows it (trek.js). When a task is finished, it brings an object back
+// the shelf = the tasks finished lately (WORLD.loot): each object stays there a few hours, and the list beside the picture says what it is
+// a bubble = somebody says what they work on, or a joke: one at a time, with their name, then a long silence
 // more than three rented machines: one mothership at the starport, a cell for each machine; its drones carry parts to the sites, a film reel for each picture that is finished
 // the statue = the film seen the most, from 50 000 views; around it, a flame for each other film that went as far
-// a guest = somebody who comes for a while, one at a time, because a film was finished or because the expedition met them (trek.js, quest.js)
+// a guest = somebody who comes for a while, one at a time, because a film was finished
 // nobody at work at all: the swarm takes the base, building after building. The first agent back takes it back.
 // This file knows nothing of the data: WORLD answers its questions (the script loaded just before this one).
 const BASE = (() => {
@@ -14,20 +16,22 @@ const BASE = (() => {
   // Two arrangements of the same base: wide for a computer or an open Fold, tall for a phone held upright. Same places as in art3d/base.py.
   // PREY: what the swarm destroys, in this order: x, y, size. DECK: the outline of the platform: around it, the void (sky.webp). The operator is over the void, in the free corner.
   // LZ, RAMP, CALL, AWAY: where the dropship lands, the side of its ramp, the way there from the door, and where it comes from. SEA: where it goes out with the squad, towards the small screen. WALKER: where the walker of the squad waits.
-  // HIVE: where the mothership hovers. STATUE: x, y, size: alone on free ground, nothing in front of it, no name over it. WALK: where the guest strolls, JOIN: where they arrive on it.
+  // HIVE: where the mothership hovers. SHELF: where the objects brought back are put down, HAUL: the way there from the ship, BACK: from there to the door. STATUE: x, y, size: alone on free ground, nothing in front of it, no name over it. WALK: where the guest strolls, JOIN: where they arrive on it.
   const PLACES = {
     wide: { end: '', W: 2200, H: 1080, CMD: [-9.5, 5], PLANT: [1.4, 9], PIPE: [[1040, 212], [905, 239], [775, 226]], SITES: [[2, -3.6], [9, -3.6], [16, -3.6]], NEST: [20.2, -12], ROAM: [18, 11], FRONT: -11, PORT: [12, 10.6], RADAR: [-19.4, 12.8], HIVE: [12, 10.6, 0.9], STATUE: [19.4, 3.7, 0.8], JOIN: 2, WALK: [[-3, 6.4], [-3.2, 2.4], [-3.3, -1.8], [-3.3, -6.9], [1, -8.6], [5, -9.2], [9, -9.4], [13, -9.2], [16.6, -8.4]], LZ: [-15.6, -3.9], RAMP: 1, CALL: [[-9.8, -3.4]], AWAY: [-31, 2], SEA: [30, -2], WALKER: [-7, -5.8],
+      SHELF: [4.6, 3].flatMap((y) => [8.2, 9.7, 11.2, 14, 15.5, 17].map((x) => [x, y])), HAUL: [[-9.8, -3.4], [-3.4, -2.2], [-3, 1.8], [6.9, 1.4]], BACK: [[6.9, 1.4], [-3, 1.8], [-3.4, -2.2], [-9.6, -2.2]],
       DECK: [[-24, 15], [-24, -6.6], [-22.4, -8], [-4.2, -8], [-0.4, -13.9], [24, -13.9], [24, 6.4], [6.6, 6.4], [5.2, 8.2], [5.2, 13.6], [3.8, 15]],
       GEMS: [[-19.6, 7], [-18, 8.8], [-20.2, 4.6], [-18.6, 2.6], [-16.6, 10.6], [-20.6, 9.4]], LAMPS: [[-14.6, -0.4], [-4.2, -6.9], [12.6, 2.8], [-4.6, 6.6], [12.5, -8.6]], BLUE: [[5.4, 3.2], [-20.6, -6.6], [20.6, -7.4]],
       DEPOTS: [[-3, 8.5, 6], [-1.3, 12.6, 4]], GUARD: [[5.4, -9.6], [13.4, -9.6], [9.6, -10.8], [1.6, -9.4], [16.8, -8.6], [7.4, -11.8], [11.6, -12], [3.4, -11.6]], TANK: [[-3.2, -6.8], [12.4, -11.4]], OUT: [[-9.6, -2.2], [-3.4, -2.2], [-3.2, -7.4]],
       EDGES: [[23, 1], [8, -13.4], [-4.8, -7.6], [-23, -3]], PREY: [[16, -3.6, 3.6], [9, -3.6, 3.6], [12, 10.6, 4.6], [1.4, 9, 3.6], [2, -3.6, 3.6], [-19.4, 12.8, 2.6], [-15.6, -3.9, 4], [-9.5, 5, 6]],
       ROAD: { gem: [[-15, 0.8], [-12.8, -1.6]], gas: [[-0.6, 5.4], [-3, 3.6], [-3.3, -1.7]], depot: [[-3.2, 5], [-3.3, -1.7]], site: [[-3.2, -7.2], [-3.3, -1.9]] } },
     tall: { end: '-tall', W: 1100, H: 1480, CMD: [-5, 11.5], PLANT: [7.4, 7.9], PIPE: [[800, 422], [670, 389], [520, 342]], SITES: [[-7, -3.6], [0, -3.6], [7, -3.6]], NEST: [9.2, -12.2], ROAM: [9, 11], FRONT: -10.5, PORT: [5.6, 16.4], RADAR: [-9, 19.4], HIVE: [5.6, 16.4, 0.9], STATUE: [-8.3, -11.2, 0.62], JOIN: 0, WALK: [[-3.5, 1.4], [-3.5, -7.4], [-0.6, -8.2], [2.4, -8.6], [5.4, -8.4], [2.6, -11.8], [-1, -12.6], [-4.4, -12]], LZ: [1, 6.4], RAMP: -1, CALL: [[-3.4, 4.6]], AWAY: [16, 9], SEA: [3, -36], WALKER: [6.6, -9.4],
+      SHELF: [3, 1.5].flatMap((y) => [0.2, 1.5, 2.8, 5, 6.3, 7.6].map((x) => [x, y])), HAUL: [[-0.8, 3.7]], BACK: [[-0.8, 3.7], [-3.4, 4.6]],
       DECK: [[-13, 24], [-13, -12.6], [-10.6, -14.4], [4.4, -14.4], [6.2, -15.6], [13, -15.6], [13, 11.6], [1.4, 11.6], [0.3, 13], [0.3, 24]],
       GEMS: [[-9.8, 6.6], [-8.3, 5.2], [-9.9, 3.8], [-10.2, 8.6], [-7.7, 3.4], [-9, 2.4]], LAMPS: [[-3.4, 0.9], [-10.4, -8.4], [3.8, -8.6]], BLUE: [[3.6, 1], [10.2, 3.4]],
       DEPOTS: [[-2.8, -12.3, 6], [0.2, -12.5, 6]], GUARD: [[2.8, -9], [5.2, -10.6], [-5.2, -8.6], [3, -12.8], [0.4, -9], [-1.4, -8.8], [8.8, -8.4], [5, -13]], TANK: [[2.4, -8.4], [4.6, -12.8]], OUT: [[-3.5, 1.5], [-3.5, -7.4]],
       EDGES: [[10.6, -6], [0, -14], [-10.6, -9], [10.8, 9]], PREY: [[7, -3.6, 3.6], [0, -3.6, 3.6], [5.6, 16.4, 4.6], [7.4, 7.9, 3.6], [-7, -3.6, 3.6], [-9, 19.4, 2.6], [1, 6.4, 3.4], [-5, 11.5, 6]],
-      ROAD: { gem: [[-6.6, 4.8]], gas: [[5.2, 3.2], [0, 2.2], [-3.2, 3.6]], depot: [[-3.5, -8.4], [-3.5, 1.6]], site: [[-3.5, -7.2], [-3.5, 1.6]] } },
+      ROAD: { gem: [[-6.6, 4.8]], gas: [[5.4, 4.1], [0, 3.9], [-3.2, 3.6]], depot: [[-3.5, -8.4], [-3.5, 1.6]], site: [[-3.5, -7.2], [-3.5, 1.6]] } },
   };
   let P, W, H, DOOR, GAS, SITES, GEMS, DEPOTS, GUARD, NEST, EDGES, PREY;
   function arrange(name) {
@@ -44,9 +48,9 @@ const BASE = (() => {
   const ARMY = { units: [14, 3.3, 0.95], m: [6, 3.3, 0.95], z: [4, 3.6, 0.7], y: [4, 3.6, 0.95], b: [5, 6.4, 1.2], k: [2, 4.6, 0.7], v: [2, 5.2, 0.75], marshal: [4, 3.3, 0.95], queen: [4, 4.2, 1.3], hood: [4, 3.6, 1.15], brute: [4, 4, 1.1], fl: [5, 3.3, 0.95], doc: [5, 3.3, 0.95], bb: [6, 8, 2] };
   const ART = '?v=13'; // raise it when a drawing changes
   const files = { units: 'workers', drone: 'drone', m: 'marines', z: 'bugs', y: 'spitters', b: 'beast', k: 'tanks', v: 'ships', fl: 'flame', doc: 'medic', bb: 'titan', dish: 'dish', fly: 'stage-fly', sky: 'sky' }, scenery = { map: 'base', s1: 'stage-1', s2: 'stage-2', s3: 'stage-3', s4: 'stage-4' }, img = {};
-  let el, cams, canvas, own, ctx, ground, filming = 0, talk, radio, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
+  let el, cams, canvas, own, ctx, ground, filming = 0, talk, radio, box, units = new Map(), guards = [], foes = [], bits = [], shots = [], stains = [], sites = [], last = 0, drawn = 0, clock = 0, chosen = '', visible = true, on = false, away = 0;
   let trouble = { small: 0, spit: 0, big: false }, garage = [], told = false, still0 = '', since0 = 0; // read again with each new data, never at each picture
-  let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, fleet = [], lines = [], line = 0, typed = 0, lineAt = 0, view = { k: 1, dx: 0, dy: 0 };
+  let phase = 'calm', since = 0, fell = [], quietFor = 0, wave = 2, fleet = [], line = ['', null], view = { k: 1, dx: 0, dy: 0 };
 
   const get = (k, f) => { if (!img[k]) { img[k] = new Image(); img[k].onload = (e) => { e.target.whole = true; if (quiet() && el?.isConnected) draw(); }; img[k].onerror = () => { delete img[k]; setTimeout(() => get(k, f), 4000); }; img[k].src = `/art/${f}.webp${ART}`; } };
   const load = () => { for (const [k, f] of Object.entries(files)) get(k, f); for (const [k, f] of Object.entries(scenery)) get(k + P.end, f + P.end); };
@@ -208,7 +212,6 @@ const BASE = (() => {
       g.kick = Math.max(0, g.kick - dt);
       if (siege && !foes.every((x) => far(g, x) > 1.9)) g.hp -= dt * (since > 12 ? 3 : 0.8);
     }
-    if (tale && script.some((l) => l.role === 'skri') && foes.length) { const f = cast('skri', {})(); f.hp = Math.max(f.hp, 6); } // nobody shoots the one who is speaking
     for (const g of guards) if (g.hp <= 0) { burst(g.x, g.y, '#ff5a2c', 16, 3.4); stains.push({ x: g.x, y: g.y, t: 30, c: '#1a0e0a' }); }
     guards = guards.filter((g) => g.hp > 0);
     for (const f of foes) {
@@ -242,7 +245,7 @@ const BASE = (() => {
   const seenFallen = () => { try { return Date.now() - +localStorage.getItem('fell') < 864e5; } catch { return false; } };
   /** Which moment of the story we are in, from what is true right now. */
   function story(dt) {
-    const go = (p) => { phase = p; since = 0; if (!tale || !['calm', 'raid'].includes(p)) silence(); mood(); }; // a wave does not cut a scene
+    const go = (p) => { phase = p; since = 0; silence(); mood(); };
     const idle = WORLD.idle(); // true: nobody works. false: somebody does. null: we don't know, so the story waits
     if (idle === null && phase === 'siege') return;
     since += dt;
@@ -281,51 +284,85 @@ const BASE = (() => {
   }
   const calmNow = () => quiet() || !on;
 
-  // ---- the expedition leaves from here: the squad comes out of the command post, a dropship takes it away, and the small screen follows it (trek.js). It comes back the same way.
+  // ---- the expedition leaves from here: the squad comes out of the command post, a dropship takes it away, and the small screen follows it (trek.js). It stays out there until a task is finished: then it brings an object back.
   // Another dropship, the taxi, brings the guest. One ship at a time on the landing zone.
-  let sortie = null, taxi = null, walker = null, missions = [], known = null, gone = [], nextOut = 2.5, news = null; const TEAM = ['fl', 'kim', 'vas', 'doc'], KIND = { fl: 'fl', kim: 'm', vas: 'm', doc: 'doc', bb: 'bb' };
+  let sortie = null, taxi = null, walker = null, missions = [], known = null, gone = [], nextOut = 2.5, news = null, begun = false; const TEAM = ['fl', 'kim', 'vas', 'doc'], KIND = { fl: 'fl', kim: 'm', vas: 'm', doc: 'doc', bb: 'bb' };
+  // ---- the shelf: one object for each task finished lately, in its place until it is too old. in: it is there; otherwise the squad has not brought it yet
+  let stock = [], kept = new Set(); const PART = { film: 4, ticket: 1, agent: 3 }; try { kept = new Set(JSON.parse(localStorage.getItem('loot') || '[]')); } catch { /* private window */ } // kept: what this device has already seen arrive
+  const waiting = () => stock.filter((x) => !x.in);
+  function put(x) { if (x.in) return; x.in = true; kept.add(x.id); kept = new Set([...kept].slice(-80)); try { localStorage.setItem('loot', JSON.stringify([...kept])); } catch { /* private window */ } }
+  function shelve() { // with each new data. The four newest wait for the squad, the others are put in their place at once
+    const old = new Map(stock.map((x) => [x.id, x])), all = (WORLD.loot?.() || []).slice(0, P.SHELF.length); if (all.length) get('cargo', 'cargo');
+    stock = all.map((x) => Object.assign(old.get(x.id) || {}, x, { part: PART[x.kind] || 1 })); const free = P.SHELF.map((_, i) => i).filter((i) => !stock.some((x) => x.slot === i));
+    for (const x of [...stock].reverse()) { x.slot ??= free.shift(); if (kept.has(x.id)) x.in = true; }
+    waiting().slice(quiet() || !['calm', 'raid'].includes(phase) ? 0 : TEAM.length).forEach(put); list();
+  }
+  function object(x, u, v, zoom = 1) { const n = img.cargo.naturalWidth / 6, w = (P.end ? 165 : 160) * zoom; ctx.drawImage(img.cargo, x.part * n, 0, n, n, u - w / 2, v - w * 0.74, w, w); } // u, v: its feet, in pixels of the map
+  function relic(x) {
+    if (!ready('cargo')) return; const [a, b] = P.SHELF[x.slot], [u, v] = px(a, b), on = chosen === 'loot:' + x.id; ctx.fillStyle = '#0007'; ctx.beginPath(); ctx.ellipse(u, v, 34, 17, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = on ? '#fff' : x.color; ctx.lineWidth = on ? 6 : 4; ctx.beginPath(); ctx.ellipse(u, v, 34, 17, 0, 0, 7); ctx.stroke(); glow(a, b, 0.5, x.color, 62, 0.3 + (quiet() ? 0 : 0.1 * Math.sin(clock * 2 + x.slot))); object(x, u, v + 8);
+  }
+  /** The marks on the ground around the shelf. */
+  function yard() {
+    if (!stock.some((x) => x.in)) return; const xs = P.SHELF.map((q) => q[0]), ys = P.SHELF.map((q) => q[1]), [x1, y1] = px(Math.min(...xs) - 0.9, Math.max(...ys) + 1), [x2, y2] = px(Math.max(...xs) + 0.9, Math.min(...ys) - 0.8), f = 24;
+    ctx.fillStyle = '#04080b66'; ctx.fillRect(x1, y1, x2 - x1, y2 - y1); ctx.strokeStyle = '#d98f2e99'; ctx.lineWidth = 4; ctx.setLineDash([26, 16]); ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); ctx.setLineDash([]);
+    if (P.end) return; // on a phone, the list under the picture says it
+    ctx.font = `700 ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#f0b45ccc'; ctx.fillText(WORLD.words.shelf, x1 + 2, y2 + f + 4);
+  }
+  /** The same objects in words, beside the picture or under it: what was finished, for which project, when. */
+  let listed = '';
+  function list() {
+    if (!box) return; const all = WORLD.loot?.() || [], now = JSON.stringify([all.map((x) => [x.id, x.title, x.note]), chosen]); if (now === listed) return; listed = now;
+    box.replaceChildren(h('p', { class: 'of' }, h('b', {}, WORLD.words.loot), h('span', {}, all.length ? String(all.length) : '')),
+      all.length ? h('div', { class: 'its' }, ...all.map((x) => h('button', { class: 'it' + (chosen === 'loot:' + x.id ? ' on' : ''), style: `--c:${x.color};--n:${PART[x.kind] || 1}`, title: x.title, onclick: () => (x.open ? x.open() : choose('loot:' + x.id)) }, h('i', { class: 'obj' }), h('span', {}, h('b', {}, x.title), h('small', {}, x.note))))) : h('p', { class: 'dim' }, WORLD.words.empty),
+      all.length > 3 ? h('button', { class: 'more', onclick: () => box.classList.toggle('open') }, h('span', {}, WORLD.words.more(all.length - 3)), h('span', {}, WORLD.words.less)) : '');
+  }
   const squad = () => ({ state: !sortie ? 'ready' : { come: 'out', board: 'out', hook: 'out', leave: 'out', away: 'away' }[sortie.state] || 'back', title: sortie?.m.title || '', any: missions.length > 0 && !['fallen', 'rebuild'].includes(phase), go: () => { if (!sortie) nextOut = 0; else if (sortie.state === 'away') TREK.recall(); } });
-  /** The operator tells it at once, then goes on where she was. */
-  function flash(text) { if (!text || chosen) return; news = { text, line: news ? news.line : line, until: clock + 9 + text.length * 0.05 }; tell(true); }
+  /** The operator tells it for a moment, then goes back to her usual line. */
+  function flash(text) { if (!text || chosen) return; news = { text, until: clock + 14 }; tell(); }
   const craft = ([x, y]) => ({ id: 'sortie', n: 0, state: 'fly', x, y, z: 7.5, v: 5, dir: 0, size: 1.4, air: true }), hero = (who, x, y, path = []) => ({ home: true, hero: who, x, y, z: 0, path, dir: 2, walk: Math.random() * 4 }), there = (f, [x, y], z) => Math.hypot(f.x - x, f.y - y) < 0.3 && Math.abs(f.z - z) < 0.12;
   function mission(dt) {
-    if (news && clock > news.until) { line = news.line; news = null; typed = 0; lineAt = performance.now(); tell(); }
-    if (phase !== 'calm' && phase !== 'raid') { sortie = taxi = walker = null; nextOut = 8; if (phase !== 'rebuild' && !TREK.out()) TREK.go(null); return; } // the base is lost: the squad is safe, out there
+    if (news && clock > news.until) { news = null; tell(); }
+    if (phase !== 'calm' && phase !== 'raid') { sortie = taxi = walker = null; nextOut = 8; waiting().forEach(put); if (phase !== 'rebuild' && !TREK.out()) TREK.go(null); return; } // the base is lost: the squad is safe, out there
+    if (!begun && told) { begun = true; if (!sortie && (waiting().length || missions.length)) { if (!waiting().length) TREK.go(null); sortie = { m: { id: '', title: '', tag: '' }, state: 'away', t: 0, men: [], ship: craft(P.SEA) }; } } // the page opens: they are out there already, or they come home with what was finished meanwhile
     if (!sortie && TREK.out()) sortie = { m: { id: '', title: '', tag: '' }, state: 'away', t: 0, men: [], ship: craft(P.SEA) };
     walker ||= sortie?.state === 'away' ? null : hero('bb', ...P.WALKER);
-    if (!taxi && arrivals.length && (!sortie || sortie.state === 'away')) { const key = arrivals.shift(), name = QUEST.by[key || visitors[0]?.key]; if (name) { if (key) get(key, key); taxi = { guest: key, m: { id: 'guest', title: name, tag: name, color: '#ffd24a' }, state: 'back', t: 0, ship: craft(P.AWAY) }; flash(key ? QUEST.hello[key] : QUEST.bye[visitors[0].key][0]); } }
+    if (!taxi && arrivals.length && (!sortie || sortie.state === 'away')) { const key = arrivals.shift(), name = QUEST.by[key || visitors[0]?.key]; if (name) { if (key) get(key, key); taxi = { guest: key, m: { id: 'guest', title: name, tag: name, color: '#ffd24a' }, state: 'back', t: 0, ship: craft(P.AWAY) }; } }
     if (taxi) cab(taxi, dt); expedition(dt);
   }
   function cab(o, dt) {
     const f = o.ship, [lx, ly] = P.LZ, ramp = [lx + P.RAMP * 1.5, ly - 0.7], low = there(f, P.LZ, 0), v = visitors[0]; o.t += dt;
     fly(f, o.state === 'back' ? { x: lx, y: ly, z: 0, size: 1.4 } : { x: P.AWAY[0], y: P.AWAY[1], z: 7.5, size: 1.4 }, dt); if (low) f.dir = 2;
     if (o.state !== 'back') { if (Math.hypot(f.x - P.AWAY[0], f.y - P.AWAY[1]) < 1.5) taxi = null; return; }
-    if (v && v.key !== o.guest && !v.bye && o.t > 1) { v.bye = true; v.path = []; for (let i = v.i; i !== P.JOIN; ) { i += Math.sign(P.JOIN - i); v.path.push(P.WALK[i]); } v.path.push(...P.CALL, ramp); if (!tale) { silence(); play([['g:' + v.key, QUEST.bye[v.key][1]]]); } } // the one who was here leaves before the next one gets out: never two of them
+    if (v && v.key !== o.guest && !v.bye && o.t > 1) { v.bye = true; v.path = []; for (let i = v.i; i !== P.JOIN; ) { i += Math.sign(P.JOIN - i); v.path.push(P.WALK[i]); } v.path.push(...P.CALL, ramp); } // the one who was here leaves before the next one gets out: never two of them
     if (v?.bye && low && !v.path.length) visitors = [];
     if (low && !visitors.some((g) => g.bye)) { if (o.guest && !visitors.length) { visit(o.guest, ramp, [...P.CALL].reverse()); o.t = 0; } else if (o.t > 2.6) o.state = 'empty'; }
   }
   function expedition(dt) {
     const o = sortie, [lx, ly] = P.LZ, ramp = [lx + P.RAMP * 1.5, ly - 0.7], to = (state) => { o.state = state; o.t = 0; tell(); };
     if (!o) {
-      if (taxi || (nextOut -= dt) > 0 || !missions.length) return;
-      const m = [...missions].sort((a, b) => gone.indexOf(a.id) - gone.indexOf(b.id))[0]; // never gone yet, or the longest ago
-      gone = [...gone.filter((id) => id !== m.id), m.id].slice(-40); sortie = { m, state: 'come', t: 0, left: [...TEAM], men: [], ship: craft(P.AWAY) }; return flash(m.out);
+      if (waiting().length) nextOut = Math.min(nextOut, 1); if (taxi || (nextOut -= dt) > 0 || !(missions.length || waiting().length)) return;
+      const m = [...missions].sort((a, b) => gone.indexOf(a.id) - gone.indexOf(b.id))[0] || { id: null, title: waiting()[0].title }; // never gone yet, or the longest ago
+      gone = [...gone.filter((id) => id !== m.id), m.id].slice(-40); sortie = { m, state: 'come', t: 0, left: [...TEAM], men: [], ship: craft(P.AWAY) }; return tell();
     }
     const f = o.ship, goal = { come: [...P.LZ, 0], board: [...P.LZ, 0], hook: [...P.WALKER, 4.3], leave: [...P.SEA, 7.5], drop: [...P.WALKER, 4.3], land: [...P.LZ, 0], unload: [...P.LZ, 0], empty: [...P.AWAY, 7.5] }[o.state]; o.t += dt;
     if (goal) fly(f, { x: goal[0], y: goal[1], z: goal[2], size: 1.4 }, dt); const here = goal && there(f, goal, goal[2]); if (here && !goal[2]) f.dir = 2;
     if (o.load && walker) Object.assign(walker, { x: f.x, y: f.y, z: Math.max(0, f.z - 4.3), dir: f.dir }); // too tall for the cabin: the walker hangs under it
-    for (const g of o.men) if (g.path.length && walk(g, ...g.path[0], 3.9 * dt)) g.path.shift();
+    for (const g of o.men) if (g.path.length && walk(g, g.path[0][0], g.path[0][1], 3.9 * dt)) g.path.shift()[2]?.();
     if (o.state === 'come') {
-      if (o.left.length && o.t > 1 + (4 - o.left.length) * 0.75) { const i = 4 - o.left.length; o.men.push(hero(o.left.shift(), DOOR[0] + near(0.3), DOOR[1], [[DOOR[0], DOOR[1] - 0.6], ...P.CALL.map(([a, b]) => [a + near(0.25), b + near(0.2)]), [lx + P.RAMP * (3.7 + (i % 2) * 1.6), ly + 0.5 - Math.floor(i / 2) * 1.7 - (i % 2) * 0.3]])); if (i === 3 && !tale) { silence(); play(WORLD.flight?.('go') || pick([...QUEST.leave(o.m.title), ...(o.m.go || [])])); } }
+      if (o.left.length && o.t > 1 + (4 - o.left.length) * 0.75) { const i = 4 - o.left.length; o.men.push(hero(o.left.shift(), DOOR[0] + near(0.3), DOOR[1], [[DOOR[0], DOOR[1] - 0.6], ...P.CALL.map(([a, b]) => [a + near(0.25), b + near(0.2)]), [lx + P.RAMP * (3.7 + (i % 2) * 1.6), ly + 0.5 - Math.floor(i / 2) * 1.7 - (i % 2) * 0.3]])); }
       if (here && !o.left.length && o.men.every((g) => !g.path.length)) { to('board'); o.men.forEach((g, i) => { g.wait = 0.4 + i * 0.6; }); }
     } else if (o.state === 'board') { for (const g of o.men) if ((g.wait -= dt) <= 0 && !g.on) { g.on = true; g.path = [ramp]; } o.men = o.men.filter((g) => !(g.on && !g.path.length)); if (!o.men.length) to('hook');
     } else if (o.state === 'hook') { if (here) { o.load = true; burst(f.x, f.y, '#ffc14a', 8, 2, 4); to('leave'); }
-    } else if (o.state === 'leave') { if (Math.hypot(f.x - P.SEA[0], f.y - P.SEA[1]) < 1.5) { walker = null; to('away'); TREK.go(o.m.id); flash(QUEST.words.follow); } // from here, the small screen
-    } else if (o.state === 'away') { if (!TREK.out() && !taxi) { const now = missions.find((m) => m.id === o.m.id); o.end = now ? now.home : o.m.done; o.ship = craft(P.SEA); o.ship.dir = 4; o.load = true; walker = hero('bb', ...P.SEA); to('drop'); flash(now ? now.back : o.m.over || QUEST.words.back); }
+    } else if (o.state === 'leave') { if (Math.hypot(f.x - P.SEA[0], f.y - P.SEA[1]) < 1.5) { walker = null; TREK.go(o.m.id); to('away'); } // from here, the small screen
+    } else if (o.state === 'away') {
+      const found = waiting().slice(0, TEAM.length); if (found.length && TREK.out()) { o.late = (o.late || 0) + dt; if (o.late > 80) TREK.home(); else TREK.bring(found); } // finished: they find it, then they come home. Nobody looks at the small screen, or it takes too long: at once
+      if (!TREK.out() && !taxi) { o.ship = craft(P.SEA); o.ship.dir = 4; o.load = true; walker = hero('bb', ...P.SEA); to('drop'); }
     } else if (o.state === 'drop') { if (here) { o.load = false; walker.z = 0; walker.dir = 2; for (let i = 0; i < 6; i++) puff(f.x + near(1.4), f.y + near(0.8), 0.2, '#8fa3ae', 13); to('land'); }
-    } else if (o.state === 'land') { if (here) { to('unload'); o.left = [...TEAM]; }
+    } else if (o.state === 'land') { if (here) { to('unload'); o.left = [...TEAM]; o.bag = waiting().slice(0, TEAM.length); if (o.bag.length) flash(WORLD.brought(o.bag)); }
     } else if (o.state === 'unload') {
-      if (o.left.length && o.t > 0.4 + (4 - o.left.length) * 0.6) { const i = 4 - o.left.length; o.men.push(hero(o.left.shift(), ...ramp, [...[...P.CALL].reverse().map(([a, b]) => [a + near(0.25), b + near(0.2)]), [DOOR[0] + near(0.4), DOOR[1] - 0.4], [DOOR[0], DOOR[1] + 0.3]])); if (i === 3 && !tale) { silence(); play(WORLD.flight?.('home') || pick([...QUEST.home(o.m.title), ...(o.end || [])])); } }
+      if (o.left.length && o.t > 0.4 + (4 - o.left.length) * 0.6) { const x = o.bag[4 - o.left.length], walked = (l) => l.map(([a, b]) => [a + near(0.25), b + near(0.2)]), g = hero(o.left.shift(), ...ramp), [a, b] = x ? P.SHELF[x.slot] : []; g.bag = x;
+        g.path = [...(x ? [...walked(P.HAUL), [a, b - 0.7, () => { g.bag = null; put(x); burst(a, b, x.color, 12, 2, 0.6); }], ...walked(P.BACK)] : walked([...P.CALL].reverse())), [DOOR[0] + near(0.4), DOOR[1] - 0.4], [DOOR[0], DOOR[1] + 0.3]]; o.men.push(g); }
       o.men = o.men.filter((g) => g.path.length); if (!o.left.length && o.t > 4.2) to('empty');
     } else { o.men = o.men.filter((g) => g.path.length); if (!o.men.length && Math.hypot(f.x - P.AWAY[0], f.y - P.AWAY[1]) < 1.5) { sortie = null; nextOut = 14 + Math.random() * 10; tell(); } } // empty: it goes home, the last ones walk in
   }
@@ -333,9 +370,8 @@ const BASE = (() => {
   // ---- the guest: one at a time. They come for a while, stroll between a few places, and talk with whoever is there
   let visitors = [], arrivals = [], settled = false; const STAY = 27e5; // three quarters of an hour each
   function visit(key, [x, y], way = []) { get(key, key); visitors = [{ guest: true, key, id: 'guest:' + key, color: '#ffd24a', x, y, i: P.JOIN, path: [...way, P.WALK[P.JOIN]], rest: 2, dir: 2, walk: 0 }]; }
-  function guests() { // who should be here: the last one met on the road, then each in turn, with those a finished film brings (WORLD.guests)
-    const met = Object.entries(typeof TREK === 'undefined' ? {} : TREK.met()).filter(([, at]) => Date.now() - at < 8 * 36e5).sort((a, b) => b[1] - a[1]), all = [...met.map(([key]) => ({ key })), ...(WORLD.guests?.() || [])].filter((g, i, l) => l.findIndex((o) => o.key === g.key) === i);
-    const want = met.length && Date.now() - met[0][1] < STAY ? all[0] : all[Math.floor(Date.now() / STAY) % (all.length || 1)], here = visitors[0], why = want && WORLD.guests?.().find((g) => g.key === want.key)?.why;
+  function guests() { // who should be here: those a finished film brings (WORLD.guests), each in turn
+    const all = WORLD.guests?.() || [], want = all[Math.floor(Date.now() / STAY) % (all.length || 1)], here = visitors[0], why = want?.why;
     arrivals = []; if (here && here.key === want?.key) here.why = why; else if (settled && !quiet()) { if ((want || here) && !taxi) arrivals = [want?.key || '']; } else if (want) { visit(want.key, P.WALK[0]); Object.assign(visitors[0], { path: [], i: 0, rest: 3, why }); } else visitors = [];
     settled = true;
   }
@@ -358,7 +394,7 @@ const BASE = (() => {
     if (!(s.t > 0) || clock < 5 || !['calm', 'raid'].includes(phase) || !ready('hero' + s.rank)) return;
     if (!s.on) { s.on = true; flash(QUEST.statue.start(s)); }
     s.t -= dt; if (Math.random() < 0.3) { const a = pick([-1, 1]); burst(s.x + a * 1.5, s.y - 0.6, '#ffc14a', 3, 2, 0.9 + 3 * Math.random()); }
-    if (s.t <= 0) { s.t = 0; s.party = 6; built = { id: s.id, rank: s.rank, v: 2 }; try { localStorage.setItem('monument', JSON.stringify(built)); } catch { /* private window */ } if (!tale) { silence(); play(QUEST.statue.cheer(s)); } }
+    if (s.t <= 0) { s.t = 0; s.party = 6; built = { id: s.id, rank: s.rank, v: 2 }; try { localStorage.setItem('monument', JSON.stringify(built)); } catch { /* private window */ } }
   }
   function monument(s) {
     const name = 'hero' + s.rank, pic = img[name], z = P.STATUE[2]; if (!ready(name) || (s.t > 0 && !s.on)) return;
@@ -373,54 +409,18 @@ const BASE = (() => {
     flames.forEach((f, i) => { const a = ([4, 5, 3, 0, 2, 1][i] * Math.PI) / 3; fire(2.62 * Math.cos(a), 2.62 * Math.sin(a), 0.75, 46, i + 1, f.color); });
     if (chosen === 'statue:' + s.id) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(...px(s.x, s.y), 158 * z, 106 * z, 0, 0, 7); ctx.stroke(); }
   }
-  /** The expedition sends somebody back. */
-  const welcome = () => { guests(); };
-
-  // ---- small talk: WORLD.chats gives short exchanges, and each line is said by somebody who is really there
-  let bubbles = [], script = [], hush = 4, heard = [];
-  const silence = () => { bubbles = []; script = []; hush = 1.5; tale = false; };
-  const beside = (o, list) => list.filter((v) => v !== o).sort((a, b) => far(a, o) - far(b, o))[0];
-  /** The operator answers from her corner. */
-  const voice = () => ({ voice: true, off: true, color: '#56c7ea' });
-  const nameOf = (who, o) => { const n = WORLD.names; return !n || !o ? '' : o.guest ? QUEST.by[o.key] : o.hero ? QUEST.names[o.hero] : o.hive ? WORLD.words.mother : o.soul ? `${o.soul.first}, ${o.tag}` : o.home && GUARD.includes(o.home) ? n.men[GUARD.indexOf(o.home)] || '' : n[who] || (o.tag && units.has(o.id) ? o.tag : ''); };
-  /** Who says a line: m0, m1... (the guards by name), "radio" (the operator), "lead" and "pilot" (the squad), "skri", "guard" and "guard2" (two neighbours), "tank", "bug", "bug2", or the id of an agent, a rented machine or a parked one. Gives a function: where they are now, or nothing. */
-  function cast(who, crew) {
-    const one = (o, list) => o && (() => (list().includes(o) ? o : null)), men = guards.filter((g) => !g.tank);
-    if (who === 'guard') return one(crew.guard = pick(men), () => guards);
-    if (who === 'guard2') return one(crew.guard && beside(crew.guard, men), () => guards);
-    if (who === 'tank') return one(guards.find((g) => g.tank), () => guards);
-    if (who === 'bug') return one(crew.bug = pick(foes), () => foes);
-    if (who === 'bug2') return one(crew.bug && beside(crew.bug, foes), () => foes);
-    if (/^m\d$/.test(who)) { const home = GUARD[+who[1]]; return () => (['calm', 'raid'].includes(phase) ? guards.find((g) => g.home === home) || { home, off: true } : null); } // a guard with a name, at the same post; the others are on patrol: they speak on the radio
-    if (who === 'skri') return () => foes.find((f) => f.type === 'z') || foes[0];
-    if (who === 'skri2') return () => foes.filter((f) => f.type === 'z')[1] || foes[1];
-    if (who === 'radio') return voice;
-    if (who === 'lead') return () => sortie?.men[0] || flying()[0];
-    if (who === 'pilot') return () => flying()[0];
-    if (KIND[who]) return () => (who === 'bb' ? walker : sortie?.men.find((g) => g.hero === who));
-    if (who.startsWith('pad:')) return () => { const g = garage.find((t) => 'pad:' + t.key === who); return g ? { pad: true, off: true, tag: g.tag || g.name, color: g.color } : null; }; // the parked robots have no place on the picture, only a voice
-    if (who.startsWith('g:')) return () => visitors.find((g) => 'g:' + g.key === who);
-    if (who.startsWith('vast:')) return () => (many() ? hive : null) || fleet.find((f) => f.id === who && f.x != null);
-    return () => { const u = units.get(who); return u && !u.leaving && (u.hidden || !(u.inside > 0)) ? u : null; };
-  }
-  let tale = false, nextTale = 9; // the story (WORLD.tale): one scene, some small talk, the next scene
-  function play(exchange, story) {
-    const crew = {}, l = exchange.map(([who, text, hold = 0]) => ({ role: who, who: cast(who, crew), text, hold, story, max: story ? 2.6 + text.length * 0.065 : 2.4 + text.length * 0.06 }));
-    if (!l.length || l.some((x) => !x.who?.())) return false;
-    l.forEach((x, i) => { x.wait = (i ? l[i - 1].max * 0.96 : 0) + x.hold; }); script = l; tale = !!story; return true; // the answer comes while the question can still be read
-  }
-  const chats = () => WORLD.chats?.({ phase, foes: foes.length > 0, night: dark() > 0.6, guests: visitors.filter((g) => !quiet()).map((g) => ({ key: g.key, why: g.why })), statues: statues.filter((s) => !s.t) }) || [];
+  // ---- the words: one short sentence above somebody's head, with their name, then a long silence. WORLD.quip chooses it: what they really work on, or a joke
+  let bubble = null, hush = 5;
+  const silence = () => { bubble = null; hush = 7; };
+  const nameOf = (o) => { const i = GUARD.indexOf(o.home); return o.guest ? QUEST.by[o.key] : o.hero ? QUEST.names[o.hero] : o.type ? QUEST.names.bug : o.id === 'sortie' ? WORLD.names.pilot : o.home ? [WORLD.names.men[i], WORLD.words.guard].filter(Boolean).join(', ') : o.tag || WORLD.words.agent; };
+  const here = (o) => (units.get(o.id) === o ? !o.hidden && !o.leaving && !(o.inside > 0) : guards.includes(o) || foes.includes(o) || visitors.includes(o) || o === walker || !!sortie?.men.includes(o) || flying().includes(o));
+  /** Who: the id of an agent, m0 to m7 (the guards by name), "bug", "bb" (the walker), or g: and the key of the guest. */
+  const body = (who) => (who === 'bug' ? pick(foes) : who === 'bb' ? walker : /^m\d$/.test(who) ? guards.find((g) => g.home === GUARD[+who[1]]) : who.startsWith('g:') ? visitors.find((g) => 'g:' + g.key === who) : units.get(who));
+  function say(who, text, o = body(who)) { if (!o || !text || quiet() || !here(o)) return; const t = Math.min(10, 3.6 + text.length * 0.065); bubble = { o, text, t, name: nameOf(o), color: o.type ? '#a8e02a' : o.color || '#8fb6cc' }; hush = 24 + Math.random() * 16; }
   function chatter(dt) {
-    if (script.length || bubbles.length) AIR.take('base'); else { AIR.free('base'); if (AIR.busy('base')) return; } // the expedition is talking: one conversation at a time
-    for (const b of bubbles) b.t -= dt;
-    bubbles = bubbles.filter((b) => b.t > 0 && b.who());
-    if (script.length) { if ((script[0].wait -= dt) <= 0) { if (script[0].who()) { const b = script.shift(); bubbles.push({ ...b, t: b.max, name: b.story || b.who().home || b.who().guest || b.who().soul || b.who().hive ? nameOf(b.role, b.who()) : '' }); if (b.story && !script.length) { WORLD.told?.(); nextTale = clock + 24 + Math.random() * 14; tell(); } } else if (script[0].wait < -5) { script = []; tale = false; } } return; } // out of sight for a moment: the answer waits a little
-    if (bubbles.length) return;
-    tale = false; if ((hush -= dt) > 0) return;
-    if (WORLD.tale && clock > nextTale) { nextTale = clock + 6; const l = WORLD.tale({ phase, foes: foes.length > 0, tall: !!P.end }); if (l && play(l, true)) return; }
-    hush = (P.end ? 9 : 3.5) + Math.random() * 5;
-    const groups = chats().filter((g) => g.length);
-    for (let i = 0; i < 8 && groups.length; i++) { const e = pick(pick(groups)), key = e.map((x) => x[1]).join(); if (!heard.includes(key) && play(e)) { heard = [...heard.slice(-14), key]; return; } }
+    if (bubble) { if ((bubble.t -= dt) <= 0 || !here(bubble.o)) bubble = null; return; }
+    if ((hush -= dt) > 0) return; hush = 9;
+    const q = WORLD.quip?.({ phase, agents: [...units.values()].filter(here).map((u) => u.id), guards: GUARD.map((h, i) => i).filter((i) => guards.some((g) => g.home === GUARD[i])), guests: visitors.map((g) => g.key), walker: !!walker, foes: foes.length > 0, night: dark() > 0.6 }); if (q) say(...q);
   }
 
   // ---- drawing
@@ -482,22 +482,21 @@ const BASE = (() => {
     taken.push({ x, y, w, h: high }); const base = y + f; ctx.globalAlpha = 0.88; ctx.lineJoin = 'round'; ctx.lineWidth = f * 0.32; ctx.strokeStyle = '#05090ccc'; ctx.strokeText(text, x + f * 0.3, base); ctx.fillStyle = '#dfe8ec'; ctx.fillText(text, x + f * 0.3, base);
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x - w / 2 + f * 0.38, base - f * 0.34, f * 0.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
-  /** Who is speaking: three dots above them. The words are beside their face, in the corner of the operator (relay). */
-  function mark(b) {
-    const o = b.who(); if (!o || o.voice || o.off || o.hidden) return;
-    const f = (P.end ? 13 : 12) / view.k, up = o.type ? (o.type === 'b' ? 4 : 1.9) : o.hive ? 3 : o.z != null ? o.z + 2.2 : o.tank ? 2.3 : 2.6, [x, y] = px(o.x, o.y, up);
-    ctx.fillStyle = o.type ? '#c9f27a' : '#f2f7fa'; ctx.beginPath(); ctx.ellipse(x, y - f * 0.7, f * 0.95, f * 0.62, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - f * 0.3, y - f * 0.2); ctx.lineTo(x, y + f * 0.25); ctx.lineTo(x + f * 0.3, y - f * 0.2); ctx.fill();
-    ctx.fillStyle = '#0e171c'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (i - 1) * f * 0.46, y - f * 0.7 - Math.max(0, Math.sin(clock * 9 - i)) * f * 0.18, f * 0.15, 0, 7); ctx.fill(); }
+  /** The bubble of who speaks (BALLOON, trek.js), inside what is seen of the map. */
+  function balloon() {
+    const { o, text, name, color, t } = bubble, k = view.k, [x, y] = px(o.x, o.y, o.type ? (o.type === 'b' ? 4 : 1.9) : o.hero === 'bb' ? 4.6 + o.z : o.id === 'sortie' ? o.z + 2.4 : o.tank ? 2.3 : 2.5), L = (8 - view.dx) / k;
+    return BALLOON(ctx, { x, y, foot: px(o.x, o.y)[1], L, R: L + (own.clientWidth - 16) / k, T: ((P.end ? 34 : 8) - view.dy) / k, f: (P.end ? 13 : 14) / k, most: (P.end ? 215 : 260) / k, name, text, color, fade: t * 3 });
   }
   /** On a phone, no name over the picture: a small round mark, its ring is the progress. The name comes when it is touched. */
   function badge(taken, text, x, y, color, pct) {
     const r = 13 / view.k; y = Math.max(r + 4, y - r); taken.push({ x, y: y - r, w: 2 * r, h: 2 * r }); ctx.fillStyle = '#070b0ee0'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.lineWidth = r * 0.24; ctx.strokeStyle = '#33424c'; ctx.beginPath(); ctx.arc(x, y, r * 0.88, 0, 7); ctx.stroke();
     ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r * 0.88, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct ?? 100)) / 100); ctx.stroke(); ctx.fillStyle = '#f2f6f8'; ctx.textAlign = 'center'; ctx.font = `700 ${r * (text.length > 2 ? 0.72 : 0.92)}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; ctx.fillText(text, x, y + r * 0.32);
   }
-  let hers = null, hersAt = -9, hover = 0, pokes = {};
+  let hers = null, hersAt = -9, pokes = {};
   /** The corner taken by the operator, in pixels of the map. Read twice a second at most. */
   function corner() {
-    if (Math.abs(clock - hersAt) > 0.5 && radio.offsetWidth) { const a = ground.querySelector('.portrait'), x1 = a.offsetLeft, x2 = radio.offsetLeft + radio.offsetWidth, y = Math.min(a.offsetTop, radio.offsetTop); hersAt = clock; hers = { x: ((x1 + x2) / 2 - view.dx) / view.k, y: y / view.k, w: (x2 - x1) / view.k, h: (ground.clientHeight - y) / view.k }; }
+    if (innerWidth <= 900) return []; // on a phone she is under the picture
+    if (Math.abs(clock - hersAt) > 0.5 && radio.offsetWidth) { const a = el.querySelector('.portrait'), x1 = a.offsetLeft, x2 = radio.offsetLeft + radio.offsetWidth, y = Math.min(a.offsetTop, radio.offsetTop); hersAt = clock; hers = { x: ((x1 + x2) / 2 - view.dx) / view.k, y: y / view.k, w: (x2 - x1) / view.k, h: (ground.clientHeight - y) / view.k }; }
     return hers ? [hers] : [];
   }
   const land = (name, c = ctx) => c.drawImage(scene(name), 0, 0, W, H);
@@ -519,15 +518,13 @@ const BASE = (() => {
     if (ready('sky')) { const w = img.sky.naturalWidth, h = img.sky.naturalHeight, z = 1 + (view.k / fit - 1) * 0.22, s = Math.max(wide / w, high / h) * 1.06 * z, u = wide - w * s, v = high - h * s; ctx.drawImage(img.sky, P.end ? u * 0.24 : Math.max(u, view.dx * 0.16), Math.min(0, Math.max(v, v * 0.7 + view.dy * 0.1)), w * s, h * s); }
     ctx.fillStyle = '#05080c'; ctx.fillRect(0, 0, wide, high); ctx.restore();
   }
-  /** The camera: the whole base; closer on the one who speaks or on the ship that comes and goes, when it is left alone (Auto); closer on what was touched; or where the hand puts it. */
+  /** The camera: the whole base; a little closer on the ship when it brings something back, on a large screen, when it is left alone (Auto); closer on what was touched; or where the hand puts it. */
   const CAM = (() => {
     let c = null, hand = null, auto = true, held = 0, what = null; try { auto = localStorage.getItem('cam') !== 'wide'; } catch { /* private window */ }
     const spot = (o, up = 1) => { const [x, y] = px(o.x, o.y, (o.z || 0) + up); return { x, y }; };
     function touched() { if (!chosen) return null; const g = visitors.find((v) => v.id === chosen), u = units.get(chosen), f = fleet.find((x) => x.id === chosen && x.x != null), i = /^site\d$/.test(chosen) ? +chosen[4] : -1; const o = g || (u && !u.hidden ? u : null) || f || (chosen === 'mother' && hive) || (i >= 0 && { x: SITES[i][0], y: SITES[i][1] }); return o ? { ...spot(o), z: chosen === 'mother' || i >= 0 ? 1.5 : 1.8 } : null; }
     function event() {
-      if (phase === 'siege' || phase === 'fallen' || phase === 'rebuild') return null;
-      const o = bubbles.at(-1)?.who(); if (o && !o.off && !o.hidden && o.x != null) return { ...spot(o), z: o.hive ? 1.2 : 1.35, on: bubbles.at(-1) };
-      const s = sortie && !['away', 'come', 'empty'].includes(sortie.state) ? sortie : taxi?.state === 'back' ? taxi : null, f = s?.ship; if (f && deck(f.x, f.y)) return { ...spot(f, 0), z: 1.28, on: s };
+      const s = sortie; if (!P.end && s && ['drop', 'land', 'unload'].includes(s.state) && (s.bag || waiting()).length && deck(s.ship.x, s.ship.y)) return { ...spot(s.ship, 0), z: 1.28, on: s };
       return null;
     }
     return {
@@ -588,10 +585,11 @@ const BASE = (() => {
     }
     if (alive && !broken(...P.RADAR) && ready('dish')) { const [x, y] = px(...P.RADAR, 2.2), i = still ? 2 : Math.floor(clock * 2.2) % 16; ctx.drawImage(img.dish, (i % 8) * 220, Math.floor(i / 8) * 220, 220, 220, x - 110, y - 110, 220, 220); } // the radar turns while the page is alive
     if (alive) { if (!many()) for (let i = 0; i < 4; i++) { const [x, y] = pad(i); if (!broken(x, y)) for (let k = 0; k < 6; k++) glow(x + 1.86 * Math.cos((k * Math.PI) / 3), y + 1.86 * Math.sin((k * Math.PI) / 3), 0.5, k % 2 ? '#35b6ff' : '#ff9a2c', 16, still || (clock * 1.4 + k / 6) % 1 < 0.4 ? 0.85 : 0.2); } ships(false); }
-    // everybody, from the back to the front
-    const all = [...(alive ? [...units.values()].filter((u) => !u.hidden) : []), ...guards, ...(sortie?.men || []), ...(walker && alive ? [walker] : []), ...(alive ? visitors : []), ...statues, ...foes].sort((a, b) => b.y - a.y);
+    // everybody, from the back to the front, and the objects of the shelf
+    yard(); const all = [...stock.filter((x) => x.in).map((x) => ({ loot: x, y: P.SHELF[x.slot][1] })), ...(alive ? [...units.values()].filter((u) => !u.hidden) : []), ...guards, ...(sortie?.men || []), ...(walker && alive ? [walker] : []), ...(alive ? visitors : []), ...statues, ...foes].sort((a, b) => b.y - a.y);
     for (const u of all) {
       if (u.inside > 0) continue;
+      if (u.loot) { relic(u.loot); continue; }
       if (u.statue) { monument(u); continue; }
       if (u.guest) { if (ready(u.key)) { shadow(u, 38); if (u.id === chosen) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(...px(u.x, u.y), 46, 25, 0, 0, 7); ctx.stroke(); } sprite(img[u.key], u.key, u.path.length ? Math.floor(u.walk * 2.2) % 4 : 0, u); } continue; }
       if (u.type) { // the swarm
@@ -601,7 +599,7 @@ const BASE = (() => {
       }
       if (u.hero) { // the squad of the expedition; its walker is too tall for the ship, it hangs under it
         const kind = KIND[u.hero]; if (!ready(kind)) continue; shadow(u, kind === 'bb' ? 78 - u.z * 6 : 36); if (u.z > 0) { ctx.strokeStyle = '#1a2126'; ctx.lineWidth = 5; for (const a of [-0.5, 0.5]) { ctx.beginPath(); ctx.moveTo(...px(u.x + a, u.y, u.z + 3)); ctx.lineTo(...px(u.x + a * 0.6, u.y, u.z + 4.6)); ctx.stroke(); } }
-        sprite(img[kind], kind, u.path.length ? Math.floor(u.walk * 2.2) % 4 : 0, u, 1, kind === 'bb' ? 0.82 : 1); continue;
+        sprite(img[kind], kind, u.path.length ? Math.floor(u.walk * 2.2) % 4 : 0, u, 1, kind === 'bb' ? 0.82 : 1); if (u.bag && ready('cargo')) { glow(u.x, u.y, 2.4, u.bag.color, 60, 0.5); object(u.bag, ...px(u.x, u.y - 0.1, 2.1), 0.9); } continue; // what they bring, over their head
       }
       if (u.home) { // the guards
         const kind = u.tank ? 'k' : 'm'; if (!ready(kind)) continue;
@@ -633,14 +631,15 @@ const BASE = (() => {
       const [x, y] = px(b.x, b.y, b.z), a = b.t / b.max;
       if (b.puff) { ctx.globalAlpha = a * 0.34; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(x, y, b.r + (1 - a) * 30, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } else glow(b.x, b.y, b.z, b.c, b.flash ? b.r * (1.6 - a * 0.6) : b.r * 3, a);
     }
-    // names last, short: the three projects, and the one that is touched or that speaks
-    const taken = shot || still ? [] : corner(), voiced = shot ? null : bubbles.at(-1)?.who();
+    // names last, short: the three projects, and the one that is touched
+    const taken = shot || still ? [] : corner(), words = !shot && !still && bubble ? balloon() : null; if (words) taken.push(words);
     if (alive && phase !== 'rebuild' && !shot) {
-      const put = (...what) => label(taken, ...what), named = (o) => o.id === chosen || o === voiced;
+      const put = (...what) => label(taken, ...what), named = (o) => o.id === chosen;
       sites.forEach((s, i) => { if (broken(...SITES[i]) || (!s.title && !s.busy && chosen !== 'site' + i && !(s.lift > 0))) return; const on = chosen === 'site' + i, [x, y] = px(SITES[i][0], SITES[i][1], ROOF[s.stage] + 0.4), pct = s.pct == null ? '' : ` ${s.pct} %`;
         if (P.end && !on && !(s.lift > 0)) return s.title && badge(taken, s.pct == null ? '…' : String(s.pct), ...px(SITES[i][0] + 2.3, SITES[i][1] - 2.4, 0.2), s.color, s.pct ?? 0); put(s.lift > 0 ? WORLD.words.done : s.tag + pct, x, y, s.color, on ? [s.team, s.more ? `+${s.more}` : ''].filter(Boolean).join(' · ') : '', s.lift > 0 || s.pct == null ? null : s.pct); });
       for (const f of fleet) if (f.x != null && named(f)) put(f.tag, ...px(f.x, f.y, f.z + 2.2 * f.size), f.color, f.sub, f.pct);
       if (hive && many() && hive.z < 3) { const [x, y] = px(hive.x, hive.y, hive.z), w = WORLD.hive(); if (chosen === 'mother') put(w.tag, x, y + 190, '#8fe6ff', w.sub); else badge(taken, String(fleet.length), x + 205, y + 74, '#8fe6ff', (100 * fleet.filter((f) => f.state === 'work').length) / fleet.length); }
+      for (const x of stock) if (x.in && chosen === 'loot:' + x.id) put(x.short, ...px(...P.SHELF[x.slot], 1.7), x.color, x.note);
       for (const g of visitors) if (named(g)) put(QUEST.by[g.key], ...px(g.x, g.y, 2.9), '#ffd24a');
       for (const u of units.values()) if (!(u.inside > 0) && !u.hidden && named(u)) put(u.soul && !P.end ? `${u.soul.first} · ${u.tag}` : u.tag, ...px(u.x, u.y, 2.75), u.color || '#9fb0ba');
       if (!P.end) { // the others, very small
@@ -650,9 +649,8 @@ const BASE = (() => {
         for (const u of units.values()) if (!(u.inside > 0) && !u.hidden && !named(u)) whisper(taken, brief(u.tag, u.brief), ...px(u.x, u.y, 2.6), u.color || '#9fb0ba');
       }
     }
-    if (!shot && !still && bubbles.length) mark(bubbles.at(-1));
     if (phase === 'siege' || (trouble.big && phase === 'raid')) wash(`rgba(255,50,20,${0.04 + 0.05 * slow})`);
-    if (!shot && !still && CAM.near) chart(ratio);
+    words?.draw(); if (!shot && !still && CAM.near) chart(ratio);
   }
 
   // ---- time
@@ -689,65 +687,39 @@ for (const u of l) { const key = u.job + u.site, home = Math.hypot(u.x - DOOR[0]
       if (lost) for (let i = 0; i < 11; i++) put(i ? 'z' : 'b', (((i * 7) % 36) / 18 - 1) * P.ROAM[0], (((i * 5) % 15) / 7.5 - 1) * P.ROAM[1], i % 8); else for (let i = 0; i < Math.min(5, n * 2); i++) put(i < t.spit ? 'y' : 'z', NEST[0] + 0.4 - (i % 3) * 2.4 - (i > 2 ? 1.2 : 0), NEST[1] + (i > 2 ? 2.5 : -1.4), 5);
       mood();
     }
-    sail(1); draw(); speak(performance.now());
+    sail(1); draw();
   }
   function loop(now) {
     if (!canvas.isConnected) { if (++away > 60) { on = false; last = 0; return; } } else away = 0; // the page may put it back a moment later
     if (quiet()) { on = false; last = 0; return; } // work mode
     requestAnimationFrame(loop);
     if (document.hidden || !visible || !canvas.isConnected) { last = now; return; }
-    if (last && now - last > 60e3) WORLD.felt?.('gap', Math.round((now - last) / 60e3)); // the page was hidden: for them, nothing happened
     if (now - filming < 300) { last = now; return; } // a film shows the base: it makes the time go by
     if (now - drawn < 38) return; // about 25 pictures a second: enough, and light
     const dt = Math.min(0.12, (now - (last || now)) / 1000); last = drawn = now;
-    tick(dt); draw(); speak(now);
+    tick(dt); draw();
   }
-  const wake = () => { if (typeof TREK !== 'undefined') TREK.wake(); if (quiet()) return still(); if (still0) WORLD.felt?.('statue'); still0 = ''; if (!on) { on = true; away = 0; requestAnimationFrame(loop); } };
+  const wake = () => { if (typeof TREK !== 'undefined') TREK.wake(); if (quiet()) return still(); still0 = ''; if (!on) { on = true; away = 0; requestAnimationFrame(loop); } };
 
-  // ---- the operator: one true sentence at a time, and the whole report beside her
-  function mood() { if (el) { el.dataset.phase = phase; tell(true); } }
-  /** Fresh sentences. She goes on where she was, unless the moment changed (restart). */
-  function tell(restart) {
-    const l = news && !chosen ? [[news.text, null, 'mission'], ...WORLD.lines(phase, chosen)] : WORLD.lines(phase, chosen), key = (x) => x && (x[2] || x[0]), cur = lines[line % (lines.length || 1)], at = l.findIndex((x) => key(x) === key(cur)), whole = cur && typed >= cur[0].length;
-    lines = l;
-    if (restart || at < 0) { if (restart || line >= l.length) line = 0; if (l[line][0] !== cur?.[0]) { typed = 0; lineAt = performance.now(); } }
-    else { line = at; if (whole) typed = l[at][0].length; else l[at] = cur; } // she finishes her sentence first
-    el.querySelector('.status').textContent = WORLD.idle() === null ? WORLD.words.wait : WORLD.words[phase];
+  // ---- the operator: one true line that says how things are. It changes only when the truth does, when something is brought back, or when something is touched
+  const mood = () => { if (el) { el.dataset.phase = phase; tell(); } };
+  let mouth = 0;
+  function tell() {
+    line = news && !chosen ? [news.text, null] : WORLD.line(phase, chosen);
+    if (talk.textContent !== line[0]) { talk.textContent = line[0]; talk.scrollTop = 0; if (!quiet()) { const bot = el.querySelector('.bot'); bot.classList.add('talks'); clearTimeout(mouth); mouth = setTimeout(() => bot.classList.remove('talks'), 1800); } }
+    el.classList.toggle('picked', !!chosen); el.querySelector('.status').textContent = WORLD.idle() === null ? WORLD.words.wait : WORLD.words[phase]; list();
     el.querySelector('.report').replaceChildren(...WORLD.report(phase, chosen, choose, squad()));
   }
-  let onAir = null, loan = '', shown = ''; // loan: what somebody makes the operator say, before her own sentences
-  /** The face of who speaks (FACE, trek.js). */
-  const mug = (role, o) => (o.hero || o.guest ? o.hero || o.key : o.type ? 'bug' : o.tank ? 'tank' : o.hive ? 'mother' : o.pad ? 'robot' : o.home ? (GUARD.includes(o.home) ? `m${GUARD.indexOf(o.home)}` : 'm7') : role === 'pilot' || o.id === 'sortie' ? 'ship' : o.z != null && !o.soul ? 'robot' : o.soul?.face || 'a0');
-  /** The words of the base: the operator says hers from her corner; everybody else is on the radio panel, never in her place. */
-  function relay() {
-    const b = quiet() ? null : bubbles.at(-1), o = b?.who(); if (!b || !o) { if (onAir) { onAir = null; loan = ''; COMMS.end('base'); } return; }
-    if (onAir === b) return; onAir = b; if (o.voice) { loan = b.text; COMMS.end('base'); return; } loan = '';
-    COMMS.say('base', { face: mug(b.role, o), name: nameOf(b.role, o) || (o.type ? QUEST.names.bug : o.tag || WORLD.words.agent), color: o.type ? '#a8e02a' : o.color || '#6fb3dc', text: b.text });
-  }
-  COMMS.her = (text) => { if (text || loan) { loan = text; if (el && !on) speak(performance.now()); } }; // the expedition calls her
-  function speak(now) {
-    relay(); if (!loan && !lines.length) return;
-    const text = loan || lines[line % lines.length][0];
-    if (loan) lineAt = now; else if (!quiet() && !chosen && now - lineAt > 8000 + text.length * 25) { if (COMMS.busy()) return; line++; lineAt = now; return; } // one voice at a time: she waits for the others to finish
-    const [said, todo] = talk.children; if (text !== shown) { if (shown && !(text.startsWith(said.textContent) && typed >= text.length)) typed = 0; shown = text; talk.scrollTop = 0; }
-    if (typed < text.length || said.textContent !== text) { // the box has its final size at once; a long sentence scrolls by itself
-      typed = quiet() ? text.length : Math.min(text.length, typed + 2); said.textContent = text.slice(0, typed); todo.textContent = text.slice(typed);
-      if (talk.scrollHeight > talk.clientHeight + 2) talk.scrollTop = quiet() ? 0 : Math.max(0, todo.offsetTop - talk.clientHeight + 26);
-    }
-    el.querySelector('.bot').classList.toggle('talks', typed < text.length);
-  }
-  const answer = () => (chosen ? choose(chosen) : lines[line % lines.length]?.[1]?.()); // a click on her, or on what she says
-  function choose(id) { // the one that is touched speaks too
-    chosen = chosen === id ? '' : id; CAM.free(); knobs(); tell(true);
-    if (quiet()) { speak(0); draw(); return; }
-    const u = units.get(chosen), g = visitors.find((v) => v.id === chosen), own = !chosen ? [] : g ? [[['g:' + g.key, pick(QUEST.greet[g.key])]]] : u?.soul && Math.random() < 0.6 ? [[[u.id, QUEST.touch(u)]]] : chats().flat().filter((e) => e[0][0] === chosen); if (own.length) { silence(); play(pick(own)); }
+  const answer = () => (line[1] ? line[1]() : chosen && choose(chosen)); // a click on her, or on what she says
+  function choose(id) { // the one that is touched answers: what it works on
+    chosen = chosen === id ? '' : id; CAM.free(); knobs(); tell(); if (quiet()) return draw();
+    const u = units.get(chosen), g = visitors.find((v) => v.id === chosen); silence(); if (g) say('', pick(QUEST.greet[g.key]), g); else if (u) say('', WORLD.quip({ who: u.id })?.[1], u);
   }
 
   /** Somebody without a job card was touched: they answer, and they keep count. */
   function poke(o) {
-    const who = o.hero || (o.type ? 'skri' : o.id === 'sortie' ? 'pilot' : `m${GUARD.indexOf(o.home)}`), text = o.hero ? pick(QUEST.greet[o.hero]) : WORLD.poke(who, pokes[who] = (pokes[who] ?? -1) + 1), max = 2.6 + text.length * 0.06;
-    if (quiet()) return;
-    silence(); bubbles = [{ role: who, who: () => (guards.includes(o) || foes.includes(o) || o === walker || flying().includes(o) ? o : null), text, max, t: max, name: nameOf(who, o) }]; hush = 3;
+    const who = o.hero || (o.type ? 'skri' : o.id === 'sortie' ? 'pilot' : `m${GUARD.indexOf(o.home)}`);
+    say(who, o.hero ? pick(QUEST.greet[o.hero]) : WORLD.poke(who, pokes[who] = (pokes[who] ?? -1) + 1), o);
   }
 
   // ---- the panel around it
@@ -756,21 +728,20 @@ for (const u of l) { const key = u.job + u.site, home = Math.hypot(u.x - DOOR[0]
   function build() {
     own = canvas = h('canvas', { role: 'img', 'aria-label': WORLD.words.alt });
     ctx = canvas.getContext('2d');
-    talk = h('p', { class: 'talk' }, h('span', {}), h('span', { class: 'todo' }));
+    talk = h('p', { class: 'talk' });
     radio = h('button', { class: 'radio', title: WORLD.words.go, onclick: answer }, h('span', { class: 'who' }, h('b', {}, WORLD.words.operator), h('i', { class: 'status' })), talk);
     const tool = (text, title, onclick, more) => h('button', { title, 'aria-label': title, onclick: () => { onclick(); knobs(); }, ...more }, text);
     cams = h('div', { class: 'cams' }, tool('+', WORLD.words.closer || '+', () => CAM.zoom(1.5)), tool('−', WORLD.words.wider || '−', () => CAM.zoom(1 / 1.5)), tool('Auto', WORLD.words.follow || 'Auto', () => CAM.flip(), { class: 'auto' }));
-    ground = h('div', { class: 'ground', style: `aspect-ratio:${W}/${H}` }, canvas, h('div', { class: 'res' }), cams, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT)), radio);
-    el = h('section', { class: 'card base', 'aria-label': WORLD.words.title }, h('div', { class: 'stage' }, ground, h('div', { class: 'wing' }, TREK.view(), COMMS.view())), h('div', { class: 'hud' }, h('div', { class: 'report' })));
+    ground = h('div', { class: 'ground', style: `aspect-ratio:${W}/${H}` }, canvas, h('div', { class: 'res' }), cams); box = h('div', { class: 'loot' });
+    el = h('section', { class: 'card base', 'aria-label': WORLD.words.title }, h('div', { class: 'stage' }, h('div', { class: 'scene' }, ground, h('div', { class: 'op' }, h('button', { class: 'portrait', title: WORLD.words.operator, 'aria-label': WORLD.words.operator, onclick: answer }, art(BOT)), radio)), h('div', { class: 'wing' }, TREK.view(), box)), h('div', { class: 'hud' }, h('div', { class: 'report' })));
     let from = null, moved = 0; // the hand moves the picture once it is close
     canvas.addEventListener('pointerdown', (e) => { moved = 0; from = CAM.near && !quiet() ? [e.clientX, e.clientY] : null; });
     canvas.addEventListener('pointermove', (e) => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!moved && Math.hypot(dx, dy) < 7) return; if (!moved) { try { canvas.setPointerCapture(e.pointerId); } catch { /* gone already */ } } moved = 1; from = [e.clientX, e.clientY]; CAM.drag(dx, dy); knobs(); });
     for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { from = null; });
     knobs();
-    canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (hover += 1) === 90) WORLD.felt?.('arrow'); });
     canvas.addEventListener('click', (e) => {
       if (moved) { moved = 0; return; } const r = canvas.getBoundingClientRect(), m = mini(), u = e.clientX - r.left - m.x, v = e.clientY - r.top - m.y; if (CAM.near && u >= 0 && v >= 0 && u <= m.w && v <= m.h) { CAM.go((u / m.w) * W, (v / m.h) * H); knobs(); return; }
-      const b = canvas.getBoundingClientRect(), all = [...[...units.values()].filter((u) => !u.hidden), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...(hive && many() ? [{ id: 'mother', x: hive.x, y: hive.y, z: hive.z, wide: 3 }] : []), ...statues.filter((s) => !s.t).map((s) => ({ id: 'statue:' + s.id, x: s.x, y: s.y, z: 2.6, wide: 1.6 })), ...visitors.map((g) => ({ id: g.id, x: g.x, y: g.y, z: 1 })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 })), ...(WORLD.poke ? [...guards.filter((g) => !g.tank).map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y })), ...foes.map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y, wide: 0.5 })), ...flying().map((o) => ({ id: 'poke', o, x: o.x, y: o.y, z: o.z })), ...(walker ? [{ id: 'poke', o: walker, x: walker.x, y: walker.y, z: walker.z + 2 }] : [])] : [])];
+      const b = canvas.getBoundingClientRect(), all = [...[...units.values()].filter((u) => !u.hidden), ...fleet.filter((f) => f.x != null).map((f) => ({ id: f.id, x: f.x, y: f.y, z: f.z })), ...(hive && many() ? [{ id: 'mother', x: hive.x, y: hive.y, z: hive.z, wide: 3 }] : []), ...statues.filter((s) => !s.t).map((s) => ({ id: 'statue:' + s.id, x: s.x, y: s.y, z: 2.6, wide: 1.6 })), ...visitors.map((g) => ({ id: g.id, x: g.x, y: g.y, z: 1 })), ...stock.filter((x) => x.in).map((x) => ({ id: 'loot:' + x.id, x: P.SHELF[x.slot][0], y: P.SHELF[x.slot][1], z: 0.4 })), ...sites.map((s, i) => ({ id: 'site' + i, x: SITES[i][0], y: SITES[i][1], wide: 2 })), ...(WORLD.poke ? [...guards.filter((g) => !g.tank).map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y })), ...foes.map((g) => ({ id: 'poke', o: g, x: g.x, y: g.y, wide: 0.5 })), ...flying().map((o) => ({ id: 'poke', o, x: o.x, y: o.y, z: o.z })), ...(walker ? [{ id: 'poke', o: walker, x: walker.x, y: walker.y, z: walker.z + 2 }] : [])] : [])];
       const hit = all.map((u) => { const [x, y] = px(u.x, u.y, u.z ?? 0.9); return [Math.hypot(b.x + view.dx + x * view.k - e.clientX, b.y + view.dy + y * view.k - e.clientY) / (u.wide || 1), u.id, u.o]; }).sort((a, c) => a[0] - c[0])[0];
       if (hit && hit[0] < 44 && hit[2]) return poke(hit[2]);
       choose(hit && hit[0] < 44 ? hit[1] : chosen);
@@ -783,8 +754,7 @@ for (const u of l) { const key = u.job + u.site, home = Math.hypot(u.x - DOOR[0]
     const name = canvas.clientWidth < 560 ? 'tall' : 'wide';
     if (!canvas.clientWidth) return;
     if (P === PLACES[name]) return;
-    if (told) WORLD.felt?.('shape');
-    arrange(name); ground.style.aspectRatio = `${W}/${H}`; CAM.reset(); load(); still0 = ''; silence(); sortie = taxi = walker = null; nextOut = 3; bits = []; shots = []; stains = []; foes = []; guards = []; hive = null; haul = []; visitors = []; arrivals = []; settled = false; guests(); monuments();
+    arrange(name); ground.style.aspectRatio = `${W}/${H}`; CAM.reset(); load(); still0 = ''; silence(); sortie = taxi = walker = null; nextOut = 3; bits = []; shots = []; stains = []; foes = []; guards = []; hive = null; haul = []; visitors = []; arrivals = []; settled = false; guests(); monuments(); shelve();
     if (phase !== 'calm') ruins();
     if (phase === 'raid') { phase = 'calm'; wave = 1; }
     fell = phase === 'fallen' || phase === 'rebuild' ? LOST() : fell.map((_, i) => ({ x: PREY[i][0], y: PREY[i][1], r: PREY[i][2] * 1.5, max: PREY[i][2] * 1.5 }));
@@ -801,7 +771,7 @@ for (const u of l) { const key = u.job + u.site, home = Math.hypot(u.x - DOOR[0]
     for (const f of fleet) if (f.state === 'work') f.pad = null; else if (f.pad == null) { f.pad = 0; while (fleet.some((o) => o !== f && o.pad === f.pad)) f.pad++; } // the first free place, kept until it leaves
     if (chosen.startsWith('vast:') && !fleet.some((f) => f.id === chosen)) chosen = '';
     if (chosen.startsWith('pad:') && !garage.some((t) => 'pad:' + t.key === chosen)) chosen = '';
-    guests(); monuments(); if (/^(guest|statue):/.test(chosen) && ![...visitors.map((g) => g.id), ...statues.map((s) => 'statue:' + s.id)].includes(chosen)) chosen = ''; if (chosen === 'mother' && !many()) chosen = '';
+    guests(); monuments(); shelve(); if (/^(guest|statue|loot):/.test(chosen) && ![...visitors.map((g) => g.id), ...statues.map((s) => 'statue:' + s.id), ...stock.map((x) => 'loot:' + x.id)].includes(chosen)) chosen = ''; if (chosen === 'mother' && !many()) chosen = '';
     el.querySelector('.res').replaceChildren(...WORLD.resources());
     const idle = WORLD.idle();
     since0 = idle ? since0 || Date.now() : 0; if (idle === false) quietFor = 0;
@@ -822,17 +792,16 @@ for (const u of l) { const key = u.job + u.site, home = Math.hypot(u.x - DOOR[0]
       const old = was[i] || {}, stage = s.pct != null ? (s.pct < 25 ? 1 : s.pct < 60 ? 2 : s.pct < 95 ? 3 : 4) : s.title ? 2 : s.busy ? 1 : 0;
       return { ...s, stage, lift: old.title && old.pct >= 90 && old.title !== s.title && !s.titles.includes(old.title) && !quiet() ? 6 : old.lift || 0 }; // done: gone from the list, not just overtaken by another one
     });
-    if (chosen && !here.has(chosen) && !/^(pad:|site|vast:|mother|guest:|statue:)/.test(chosen)) chosen = '';
+    if (chosen && !here.has(chosen) && !/^(pad:|site|vast:|mother|guest:|statue:|loot:)/.test(chosen)) chosen = '';
     tell();
   }
   return {
     view() { if (!el) arrange(innerWidth < 600 ? 'tall' : 'wide'); load(); setTimeout(ruins, 8000); if (!el) { build(); mood(); } update(); queueMicrotask(() => { if (el.isConnected) fit(); wake(); }); return el; },
     update() { if (el?.isConnected) { update(); wake(); } },
-    wake() { if (el?.isConnected) wake(); }, welcome,
+    wake() { if (el?.isConnected) wake(); },
     /** For the small films: the base as it is now, seen closer. site: 0 to 2, anything else is the command post. */
     film(c, site, units, dt) { filming = performance.now(); if (WORLD.ready()) tick(dt); draw({ canvas: c, ctx: c.getContext('2d'), at: SITES[site] || P.CMD, units }); },
-    tale() { silence(); hush = 0; nextTale = 0; }, // the next chapter, now
     run(seconds, step = 0.05) { for (let t = 0; t < seconds - 1e-6; t += step) tick(step); draw(); return this.now(); }, // for the tests: lets time go by at once
-    now: () => ({ phase, since, units: units.size, guards: guards.length, foes: foes.length, fell: fell.length, mission: sortie ? sortie.state : '', taxi: taxi?.state, tale, said: bubbles.map((b) => b.text), hive: hive && +hive.z.toFixed(1), haul: haul.map((c) => [c.site, c.part, +c.t.toFixed(1)]), flames: flames.length, guests: visitors.map((g) => g.key), statues: statues.map((s) => [s.rank, +s.t.toFixed(1)]), sites: sites.map((s) => [s.tag, s.stage]), on }),
+    now: () => ({ phase, since, units: units.size, guards: guards.length, foes: foes.length, fell: fell.length, mission: sortie ? sortie.state : '', taxi: taxi?.state, said: bubble && [bubble.name, bubble.text], shelf: stock.filter((x) => x.in).length, waiting: waiting().length, hive: hive && +hive.z.toFixed(1), haul: haul.map((c) => [c.site, c.part, +c.t.toFixed(1)]), flames: flames.length, guests: visitors.map((g) => g.key), statues: statues.map((s) => [s.rank, +s.t.toFixed(1)]), sites: sites.map((s) => [s.tag, s.stage]), on }),
   };
 })();

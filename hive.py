@@ -224,6 +224,37 @@ def scheduled():
     return out[:6]
 
 
+# ---------------------------------------------------------------- what was finished lately
+
+HOURS, SHORT, GRACE = 8, 3, 60  # an object stays 8 hours at the base; an agent must have worked 3 minutes, and be gone for 60 seconds
+working, rested = {}, None
+
+
+def full(build):
+    return type(build.get("pct")) in (int, float) and build["pct"] >= 100
+
+
+def finished(crew, builds, data, now=None):
+    """An agent that stops after some minutes of work, or a build file that reaches 100: the squad brings back one object for each."""
+    global rested
+    now, new = now or time.time(), []
+    if rested is None:
+        kept = load(data / "finished.json", [])
+        rested = [x for x in kept if isinstance(x, dict) and {"id", "title", "project", "at"} <= x.keys()] if isinstance(kept, list) else []
+    for a in crew:
+        working.setdefault(a["id"], {"since": now}).update(seen=now, title=a["name"], project=a["project"])
+    for key, w in list(working.items()):
+        if now - w["seen"] > GRACE:
+            del working[key]
+            if w["seen"] - w["since"] >= SHORT * 60:
+                new.append({"id": f"a-{key}-{int(w['seen'])}", "kind": "agent", "title": w["title"], "project": w["project"], "at": int(w["seen"])})
+    if new:
+        rested = [x for x in rested if now - x["at"] < HOURS * 3600] + new
+        (data / "finished.json").write_text(json.dumps(rested), encoding="utf-8")
+    built = [{"id": f"b-{b['project']}-{slug(str(b['title']))}", "kind": "build", "title": str(b["title"]), "project": b["project"], "at": int(b["at"])} for b in builds if full(b)]
+    return sorted((x for x in rested + built if now - x["at"] < HOURS * 3600), key=lambda x: -x["at"])[:12]
+
+
 # ---------------------------------------------------------------- what the page shows
 
 last, one = (0, None), threading.Lock()
@@ -241,8 +272,9 @@ def real(data):
 def look(data):
     crew, (conf, wrong) = agents(), settings(data / "config.json")
     cards = [{**c, "id": f.stem, "project": slug(str(c["project"])) if c.get("project") else ""} for f in sorted((data / "cards").glob("*.json")) if isinstance(c := load(f, None), dict) and c.get("title")]
-    builds = [{**b, "project": slug(str(b["project"])) if b.get("project") else ""} for f in sorted((data / "builds").glob("*.json")) if isinstance(b := load(f, None), dict) and b.get("title")]
-    return {"projects": sort_by_project(crew, conf, builds), "warning": wrong, "agents": crew, "builds": builds[:6], "cards": cards, "machine": machine(), "garage": conf.get("garage") or crontab(), "trophies": conf.get("trophies") or []}
+    builds = [{**b, "at": f.stat().st_mtime, "project": slug(str(b["project"])) if b.get("project") else ""} for f in sorted((data / "builds").glob("*.json")) if isinstance(b := load(f, None), dict) and b.get("title")]
+    projects = sort_by_project(crew, conf, builds)  # gives each agent its project: before the rest
+    return {"projects": projects, "warning": wrong, "agents": crew, "finished": finished(crew, builds, data), "builds": [{k: v for k, v in b.items() if k != "at"} for b in builds if not full(b)][:6], "cards": cards, "machine": machine(), "garage": conf.get("garage") or crontab(), "trophies": conf.get("trophies") or []}
 
 
 class Page(SimpleHTTPRequestHandler):

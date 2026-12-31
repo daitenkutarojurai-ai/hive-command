@@ -22,7 +22,7 @@ const WORLD = (() => {
     for (const a of data.agents) count[a.project] = (count[a.project] || 0) + 1;
     return data.agents.map((a) => {
       const p = project(a.project), n = (nth[a.project] = (nth[a.project] || 0) + 1), base = p?.tag || 'Agent';
-      return { id: a.id, soul: QUEST.soul(a.name), tag: count[a.project] > 1 ? `${base} ${n}` : base, color: p?.color || '', job: JOBS[a.job]?.[1] || 'door', site: on.indexOf(p), helpers: a.helpers, project: a.project, name: a.name, what: a.what ? short(a.what, 44) : '', does: (JOBS[a.job]?.[0] || 'works') + (a.what ? ` (${short(a.what, 70)})` : ''), min: a.min };
+      return { id: a.id, soul: QUEST.soul(a.name), tag: count[a.project] > 1 ? `${base} ${n}` : base, color: p?.color || '', job: JOBS[a.job]?.[1] || 'door', site: on.indexOf(p), helpers: a.helpers, project: a.project, kind: a.job, name: a.name, what: a.what ? short(a.what, 44) : '', does: (JOBS[a.job]?.[0] || 'works') + (a.what ? ` (${short(a.what, 70)})` : ''), min: a.min };
     });
   }
   const builds = () => (fresh() ? data.builds : []), alerts = () => (data?.cards || []).filter((c) => c.kind === 'alert');
@@ -43,66 +43,74 @@ const WORLD = (() => {
   }
   /** An answer given to the squad that opens something for real: here, the cards that wait for you. */
   const act = (what) => { if (what === 'review') document.querySelector('.card.orders')?.scrollIntoView({ behavior: quiet() ? 'auto' : 'smooth', block: 'center' }); };
+  /** A window to read something, with a cross that stays in sight. again: opens it once more, further on. */
+  function page(title, ...kids) {
+    const box = h('dialog', { class: 'sheet', 'aria-label': title }), shut = () => box.close(); document.querySelectorAll('dialog.sheet').forEach((d) => d.close());
+    box.append(h('button', { class: 'shut', 'aria-label': 'Close', onclick: shut }, '✕'), h('h2', {}, title), ...kids.flat().filter(Boolean));
+    box.addEventListener('close', () => box.remove()); box.addEventListener('click', (e) => e.target === box && shut()); document.body.append(box); box.showModal(); return box;
+  }
+  const newest = (box) => [...box.querySelectorAll('details')].at(-1)?.scrollIntoView({ block: 'center' });
+  const read = (list, n, tell) => list.slice(0, n).map(([title, a, b], i) => h('details', { open: i === n - 1 }, h('summary', {}, `${i + 1}. ${title}`), ...tell(b || a)));
   /** The journal of the expedition. */
   function diary() {
-    const m = TREK.memo, f = quest(), n = m.ep, stat = (v, t) => h('div', {}, h('b', {}, v), h('span', {}, t)), box = h('dialog', { class: 'sheet', 'aria-label': 'Journal of the expedition' }), shut = () => box.close();
-    box.append(h('h2', {}, 'Journal of the expedition'), h('p', { class: 'dim' }, 'Ember, Kit, Vasco, Doc and Tiny walk towards what is really being built. A nest is a build: its life goes down as the build goes up.'),
-      h('div', { class: 'miles' }, stat(QUEST.words.km(m.km), 'walked'), stat(m.kills.toLocaleString('en'), 'creatures beaten'), stat(m.fell, 'nests destroyed'), stat(`${Math.min(n, QUEST.episodes.length)} / ${QUEST.episodes.length}`, 'episodes')),
-      ...m.log.slice(0, 8).map(([at, t]) => h('p', { class: 'step' }, h('small', {}, new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })), ' ', t)),
-      ...QUEST.episodes.map(([title, , say], i) => (i >= n ? h('p', { class: 'dim' }, `${i + 1}. …`) : h('details', { open: i === n - 1 }, h('summary', {}, `${i + 1}. ${title}`), (say({ ...f, ...(f.goals[0] || { title: '…' }) }) || []).map(([w, text]) => h('p', {}, h('b', {}, QUEST.names[w]), ' ', text))))),
-      h('p', { class: 'two' }, n >= QUEST.episodes.length ? h('button', { onclick: () => { TREK.again(); shut(); } }, 'Start again') : null, h('button', { onclick: shut }, 'Close')));
-    box.addEventListener('close', () => box.remove()); box.addEventListener('click', (e) => e.target === box && shut()); document.body.append(box); box.showModal();
+    const m = TREK.memo, f = quest(), n = m.ep, all = QUEST.episodes, stat = (v, t) => h('div', {}, h('b', {}, v), h('span', {}, t));
+    return page('Journal of the expedition', h('p', { class: 'dim' }, 'Ember, Kit, Vasco, Doc and Tiny walk towards what is really being built. When something is finished, they bring it back to the base. A nest is a build: its life goes down as the build goes up.'),
+      h('div', { class: 'miles' }, stat(QUEST.words.km(m.km), 'walked'), stat(m.kills.toLocaleString('en'), 'creatures beaten'), stat(m.fell, 'nests destroyed'), stat(`${Math.min(n, all.length)} / ${all.length}`, 'episodes read')),
+      m.log.slice(0, 8).map(([at, t]) => h('p', { class: 'step' }, h('small', {}, new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })), ' ', t)),
+      read(all, n, (say) => (say({ ...f, ...(f.goals[0] || { title: '…' }) }) || []).map(([w, text]) => h('p', {}, h('b', {}, QUEST.names[w]), ' ', text))),
+      h('p', { class: 'two' }, n < all.length ? h('button', { onclick: () => { m.ep++; TREK.save(); newest(diary()); } }, n ? 'Read the next episode' : 'Read the first episode') : h('button', { onclick: () => { TREK.again(); diary(); } }, 'Start again'), h('button', { onclick: () => saga() }, 'The story of the base')));
   }
+  /** The story of the base, one chapter at a time. */
+  function saga() {
+    const f = { ...facts(), visits: 1, a: agents()[0] }, n = STORY.at(), left = STORY.chapters.length - n, who = (w) => (/^m\d$/.test(w) ? STORY.names.men[+w[1]] : STORY.names[w] || 'Agent');
+    return page('The story of the base', h('p', { class: 'dim' }, `Vega, Milo, the operator and the others wonder about their world. One chapter at a time.${left > 0 ? ` ${left} to go.` : ''}`),
+      h('p', { class: 'two' }, left > 0 ? h('button', { onclick: () => { STORY.next(); newest(saga()); } }, n ? 'Read the next chapter' : 'Read the first chapter') : null, n > 1 ? h('button', { onclick: () => { STORY.again(); saga(); } }, 'Start again') : null),
+      read(STORY.chapters, n, (say) => (say(f) || [['radio', 'I miss a figure to tell you this one. Come back later.']]).map(([w, text]) => h('p', {}, h('b', {}, who(w)), ' ', text))));
+  }
+  // ---- what was finished lately (hive.py): one object each at the base, for a few hours
+  const since = (at) => { const m = Math.max(1, Math.round(Date.now() / 60000 - at / 60)); return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  const loot = () => (data?.finished || []).map((x) => { const p = project(x.project); return { id: x.id, kind: x.kind === 'agent' ? 'agent' : 'ticket', at: x.at, title: x.title, short: short(x.title, 40), project: x.project, color: p?.color || '#9fb0ba', note: `${x.kind === 'agent' ? 'Agent' : 'Build'}${p ? ' ' + p.tag : ''}, ${since(x.at)}` }; });
+  const brought = (l) => (l.length > 1 ? `The squad brings back ${l.length} finished tasks. The last one: “${l[0].short}”.` : `The squad brings back a finished task: “${l[0].title}”.`);
   const speech = (a) => `${a.tag}${a.project ? ', for ' + project(a.project).name : ''}: “${a.name}”. It ${a.does}${a.helpers ? `, with ${plural(a.helpers, 'helper')}` : ''}${a.min ? `, for ${a.min} min` : ''}.`;
   function about(id) {
     const a = agents().find((x) => x.id === id);
     if (a) return `${speech(a)} They say that ${a.soul.first} ${a.soul.is}.`;
+    if (id.startsWith('loot:')) { const x = loot().find((y) => 'loot:' + y.id === id); return x && `Finished ${since(x.at)}${x.project && project(x.project) ? `, for ${project(x.project).name}` : ''}: “${x.title}”.`; }
     if (id.startsWith('guest:')) return QUEST.about({ key: id.slice(6) });
     if (id.startsWith('statue:')) { const x = statues().find((y) => 'statue:' + y.id === id); return x && QUEST.statue.about(x, statues().slice(1)); }
     if (id.startsWith('pad:')) { const t = parked().find((g) => 'pad:' + g.key === id); return t && `${t.name}. Waiting in the garage: ${t.when}.`; }
     const s = sites()[+id.slice(4)], team = agents().filter((x) => x.project === s?.key), b = builds().filter((x) => x.project === s?.key);
     return s && `${project(s.key).name}. ${b.length ? b.map((x) => `“${x.title}” is ${x.pct == null ? 'being built' : `at ${x.pct} %`}`).join(', ') + '. ' : 'Nothing is being built. '}${team.length ? `${plural(team.length, 'agent')} on site.` : 'Nobody on site.'}`;
   }
-  /** What the operator tells about everything else: each project in turn, the cards that wait, the next goals, this computer. Only true facts. Each visit starts with another one. */
-  const first = Math.floor(Math.random() * 97);
-  function around() {
-    const team = [], goals = [], asks = [], all = [], cards = data.cards || [], m = data.machine;
-    for (const p of data.projects) {
-      const a = data.agents.filter((x) => x.project === p.id), b = data.builds.filter((x) => x.project === p.id), c = cards.filter((x) => x.project === p.id), top = b.filter((x) => x.pct != null).sort((x, y) => y.pct - x.pct)[0], long = [...a].sort((x, y) => y.min - x.min)[0];
-      team.push([`${p.name}: ${a.length ? `${plural(a.length, 'agent')}, the longest on “${short(long.name, 50)}”${long.min ? ` for ${long.min} min` : ''}` : 'nobody at work right now'}.`, null, 'n:team:' + p.id]);
-      if (top) goals.push([`${p.name}: “${short(top.title, 50)}” is at ${top.pct} %.${top.goals?.length ? ` Goals: ${top.goals.slice(0, 3).join(', ')}.` : ''}`, null, 'n:goal:' + p.id]);
-      if (c.length) asks.push([`${p.name} waits for you: ${short(c[0].title, 70)}${/[.?!]$/.test(c[0].title) ? '' : '.'}`, null, 'n:ask:' + p.id]);
-    }
-    if (cards.length) all.push([`${plural(cards.length, 'order')} waiting for you, commander.`, null, 'n:orders']);
-    if (m.cpu != null) all.push([`The power plant runs at ${m.cpu} %${m.ram != null ? `, and ${100 - m.ram} % of the memory is free` : ''}.`, null, 'n:machine']);
-    const helpers = data.agents.reduce((t, a) => t + (a.helpers || 0), 0);
-    if (helpers) all.push([`${plural(helpers, 'helper')} in the field with your agents.`, null, 'n:helpers']);
-    if (data.garage?.length) { const g = data.garage[first % data.garage.length]; all.push([`In the garage: ${g.name}, ${g.when}.`, null, 'n:garage']); }
-    const mix = [], heaps = [asks, all, goals, team].filter((l) => l.length); // one of each kind in turn
-    for (let i = 0; heaps.some((l) => l[i]); i++) for (const l of heaps) if (l[i]) mix.push(l[i]);
-    const cut = mix.length ? first % mix.length : 0;
-    return [...mix.slice(cut), ...mix.slice(0, cut)];
+  /** What the operator says: one line, the most important thing that is true right now. chosen: what was touched. */
+  function line(phase, chosen) {
+    const t = chosen && about(chosen); if (t) return [t, null];
+    if (!fresh()) return ['Looking for your agents. One moment.', null];
+    const a = agents(), b = builds(), bad = alerts(), last = loot()[0], next = parked()[0] ? ` In the garage: ${parked()[0].name}, ${parked()[0].when}.` : '';
+    if (phase === 'siege') return ['No agent is working: the swarm is taking the base. Start an agent to save it.', null];
+    if (phase === 'fallen') return [`The base has fallen: no agent is working.${next}`, null];
+    if (phase === 'rebuild') return ['An agent is back. The base is being rebuilt.', null];
+    if (bad.length) return [`${plural(bad.length, 'alert')}: ${bad[0].title}.`, act.bind(null, 'review')];
+    if (threats().big) return [`This computer is at ${data.machine.cpu} %: everything slows down.`, null];
+    if (!a.length) return [`Nobody at work.${next}`, null];
+    return [`${plural(a.length, 'agent')} at work${b.length ? `, ${plural(b.length, 'build')} going up` : ''}.${last ? ` Last finished: “${last.short}”, ${since(last.at)}.` : ''}`, null];
   }
-  /** Two sentences about the base, then one about the rest, and so on until everything is told. */
-  function woven(base, rest) {
-    const out = [], a = [...base], b = [...rest];
-    while (a.length || b.length) out.push(...a.splice(0, 2), ...b.splice(0, a.length ? 1 : 2));
-    return out;
+  // ---- the words above their heads: what they really work on, or a joke. One at a time, then a long silence (base.js)
+  const lately = [], pickOne = (list) => list[Math.floor(Math.random() * list.length)], any = (l) => { const left = l.filter(([, t]) => !lately.includes(t)), x = pickOne(left.length ? left : l); if (x) { lately.push(x[1]); if (lately.length > 14) lately.shift(); } return x; };
+  /** What an agent says of its own work. Only true. */
+  function toil(a) {
+    const it = `“${short(a.name, 44)}”`, w = a.what, b = builds().find((x) => x.project === a.project && x.pct != null), does = { read: ['I am reading', 'I am reading, for'], web: ['On the web', 'I am browsing the web, for'], run: ['I am running', 'I am running commands, for'], write: ['I am writing', 'I am writing, for'], lead: ['I lead my team', 'I lead my team, for'] }[a.kind];
+    return [`I am working on ${it}.`, !does ? `I am thinking about ${it}.` : w ? `${does[0]}: ${w}.` : `${does[1]} ${it}.`, ...(a.min >= 45 ? [`${a.min >= 90 ? `${Math.round(a.min / 60)} h` : `${a.min} min`} on ${it} already. Getting there.`] : []), ...(a.helpers ? [`I have ${plural(a.helpers, 'helper')} with me, for ${it}.`] : []), ...(b ? [`“${short(b.title, 40)}” is at ${b.pct} %.`] : [])].map((t) => [a.id, t]);
   }
-  function lines(phase, chosen) {
-    if (chosen) { const t = about(chosen); if (t) return [[t, null, chosen]]; }
-    if (!fresh()) return [['Looking for your agents. One moment.', null]];
-    if (phase === 'siege') return [['Red alert. No agent is working: the swarm is taking the base!', null], ['Defences are falling. Give an agent some work to save us.', null]];
-    if (phase === 'fallen') return [['The base has fallen: no agent is working.', null], ['Start an agent and I will have the base rebuilt.', null]];
-    if (phase === 'rebuild') return [['An agent is back. We are retaking the base!', null]];
-    const out = [], a = agents(), b = builds(), bad = alerts(), teams = [...new Set(a.map((x) => x.project))];
-    if (bad.length) out.push([`${plural(bad.length, 'alert')}: the swarm attacks from the south. First one: ${bad[0].title}.`, null, 'alert']);
-    if (threats().big) out.push([`This computer is at ${data.machine.cpu} %. A giant is coming.`, null, 'big']);
-    out.push([a.length ? `${plural(a.length, 'agent')} at work: ${teams.map((p) => `${a.filter((x) => x.project === p).length} on ${project(p)?.name || 'something else'}`).join(', ')}.` : 'No agent at work any more. The swarm is getting closer…', null, 'team']);
-    for (const x of a) out.push([speech(x), null, x.id]);
-    if (b.length) out.push([`${plural(b.length, 'building site')}: ${b.slice(0, 3).map((x) => x.title + (x.pct == null ? '' : ` at ${x.pct} %`)).join(', ')}.`, null, 'builds']);
-    if (parked().length) out.push([`${plural(parked().length, 'machine')} in the garage. ${parked()[0].name}: ${parked()[0].when}.`, null, 'garage']);
-    return woven(out, around());
+  /** The next bubble: [who, text]. who: one agent that was touched. The rest: who is on the map right now (chatter, base.js). */
+  function quip({ who, phase, agents: ids = [], guards = [], guests: here = [], walker, foes, night }) {
+    const team = agents(); if (who) { const a = team.find((x) => x.id === who); return a && any(toil(a)); }
+    const J = QUEST.jokes, man = guards.length ? 'm' + pickOne(guards) : '', beast = foes ? 'bug' : '';
+    if (phase === 'fallen') return beast && any(J.lost.map((t) => [beast, t])); if (phase === 'siege') return man && any([[man, 'We need an agent. Quick!'], [man, 'We are holding, but not for long.']]); if (phase === 'rebuild') return null;
+    const on = team.filter((a) => ids.includes(a.id)), a = on.length && pickOne(on); if (a && Math.random() < 0.6) return any(toil(a));
+    const wait = (data?.cards || []).length, news = [...(wait && man ? [[man, `${plural(wait, 'order')} waiting for you, commander.`]] : []), ...(foes && man && alerts()[0] ? [[man, `It is the alert “${short(alerts()[0].title, 40)}”.`]] : [])];
+    const fun = [...(a ? [[a.id, QUEST.quirk({ soul: a.soul, job: a.job }, foes)], [a.id, QUEST.quirk({ soul: a.soul, job: a.job }, foes)]] : []), ...(man ? [...(J[man] || []), ...J.guard, ...(night ? J.night : [])].map((t) => [man, t]) : []), ...here.map((k) => ['g:' + k, pickOne(QUEST.greet[k])]), ...(walker ? [['bb', pickOne(QUEST.greet.bb)]] : []), ...(beast ? J.bug.map((t) => [beast, t]) : [])];
+    return any(news.length && Math.random() < 0.3 ? news : fun);
   }
   function report(phase, chosen, choose, squad) {
     const a = agents(), bad = alerts(), line = (c, title, text, f, on) => h('button', { class: 'ln' + (on ? ' on' : ''), style: `--c:${c}`, onclick: f || (() => {}) }, h('b', {}, title), h('span', {}, text));
@@ -119,74 +127,29 @@ const WORLD = (() => {
       box(bad.length || !a.length ? '#ff5a4a' : '#5fc24e', 'The base', bad.length ? 'under attack' : 'safe', [
         a.length ? null : line('var(--bad)', 'Agents', 'none at work'),
         bad.length ? line('var(--bad)', plural(bad.length, 'alert'), bad[0].title) : line('var(--good)', 'Threats', 'none'),
-        line('#c9d6de', 'Story', STORY.mark(), () => { STORY.next(); BASE.tale(); }),
-        line('#ffb52a', QUEST.words.trek, QUEST.words.mark(TREK.memo.ep), () => diary()),
+        line('#ffb52a', 'Journal', 'the expedition and the story', () => diary()),
         squad?.any ? line('#8fe6ff', 'Squad', { ready: 'ready, tap to send it out', out: `boards for ${squad.title}`, away: 'on an expedition, tap to call it back', back: 'back at the base' }[squad.state], squad.go) : null,
         parked().length ? line('#6d7c85', 'Garage', `${parked()[0].name}, ${parked()[0].when}`) : null].filter(Boolean))];
   }
-  const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
   /** The true figures the story leans on. */
   function facts() {
     if (!fresh()) return null;
     const now = new Date(), top = builds()[0], a = alerts()[0];
     return { hour: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), late: now.getHours() < 5, days: Math.max(1, Math.round((now - new Date('2026-12-30T00:00')) / 864e5)), build: top && { title: short(top.title, 44), pct: top.pct }, alert: a && short(a.title, 44), touch: matchMedia('(pointer: coarse)').matches, agents: agents().map((y) => ({ ...y, name: short(y.name, 44) })) };
   }
-  /** What the squads leave for: each thing being built, then the work of each agent. Said when they leave, when they come back, and when it is over. */
+  /** What the squad is out for: each thing being built, then the work of each agent. */
   function missions() {
-    const one = (id, title, p, out, back, said, over) => { const t = `“${short(title, 34)}”`; return { id, title, tag: short(title, 20), color: project(p)?.color || '#9fb0ba', out, back, over,
-      go: [[['lead', `We leave for ${t}!`], ['guard', 'Come back in one piece.'], ['pilot', 'All aboard, taking off.']], [['lead', 'Move out, squad!'], ['guard', 'Where to?'], ['lead', `${t}. Commander’s orders.`]], [['lead', 'Our ride is here!'], ['pilot', `Next stop, ${t}.`], ['guard', 'Bring me back a rock.']]],
-      home: [[['lead', said], ['guard', 'Good work.']], [['lead', said], ['guard', 'And my rock?']]], done: [[['lead', `${t} is finished!`], ['guard', 'The commander will be pleased.']]] }; };
-    const to = (id) => (project(id) ? `, for ${project(id).name}` : '');
-    return [
-      ...builds().map((b) => one(`b:${b.project}:${b.title}`, b.title, b.project, `The squad boards for “${short(b.title, 60)}”${to(b.project)}.`, `The squad is back. “${short(b.title, 60)}” ${b.pct == null ? 'is still being built' : `is at ${b.pct} %`}.`, b.pct == null ? 'Still building over there.' : `${b.pct} %, and moving on.`, `The squad is back: “${short(b.title, 60)}” is no longer being built.`)),
-      ...agents().map((a) => one('a:' + a.id, a.name, a.project, `The squad boards to help ${a.tag}: “${short(a.name, 60)}”.`, `The squad is back. ${a.tag} is still at work: “${short(a.name, 60)}”.`, `${a.tag} is holding on.`, `The squad is back: ${a.tag} has finished.`))];
-  }
-  /** Small talk on the base: short exchanges, by kind. What is said about the work is true; the rest is only soldiers' humour. Who speaks: see cast() in base.js. */
-  function chats({ phase, foes, night, guests: here = [], statues: stone = [] }) {
-    const g = 'guard', g2 = 'guard2', bug = 'bug', bug2 = 'bug2';
-    if (phase === 'siege') return [[[[bug, 'Skreee!']], [[bug, 'Nobody at work?'], [bug2, 'Then we help ourselves.']]], [[[g, 'There are too many!'], [g2, 'Hold the line!']], [[g, 'We need an agent. Now!']]]];
-    if (phase === 'fallen') return [[[[bug, 'Quiet here.'], [bug2, 'Too quiet.']], [[bug, 'Nobody is working.'], [bug2, 'This is our home now.']], [[bug, 'Did you eat the antenna?'], [bug2, 'Only a bite.']], [[bug, 'What if they come back?'], [bug2, 'Skrrr…']]]];
-    if (phase === 'rebuild') return [[[[g, 'The base is ours again!']]]];
-    const a = agents(), wait = parked(), cpu = fresh() ? data.machine.cpu : null, orders = (data?.cards || []).length, out = [];
-    a.forEach((x, i) => {
-      const mate = a.length > 1 ? a[(i + 1) % a.length].id : g, w = x.what, own = [];
-      if (x.job === 'gem') own.push([[x.id, w ? `Reading: ${w}` : 'Digging in the archives.'], [mate, pickOne(['And?', 'Found it?', 'Bring me a crystal.'])]]);
-      if (x.job === 'gas') own.push([[x.id, w ? `Running: ${w}` : 'Command sent.'], [mate, pickOne(['Step back, just in case.', 'Does it work?', 'Copy that.'])]]);
-      if (x.job === 'site') own.push([[x.id, w ? `Writing: ${w}` : 'Laying the foundations.'], [mate, pickOne(['Wear your helmet.', 'Where are the plans?', 'Straight walls, please.'])]]);
-      if (x.job === 'door') own.push([[x.id, 'Thinking…'], [mate, pickOne(['Shh, genius at work.', 'Take your time.', 'I can see the smoke.'])]]);
-      if (x.helpers) own.push([[x.id, `I have ${plural(x.helpers, 'helper')} with me.`], [g, 'And I have one radio.']]);
-      if (x.min >= 45) own.push([[x.id, `${x.min} minutes on this one.`], [mate, 'A break?'], [x.id, 'After this crystal.']]);
-      if (project(x.project)) own.push([[mate, 'Who do you work for?'], [x.id, `${project(x.project).name}.`]]);
-      out.push(own, own.slice(0, 1)); // what they really do comes back most often
-      const boss = project(x.project)?.name, ram = data.machine.ram, toil = [[[x.id, `My mission: ${short(x.name, 42)}.`], [mate, pickOne(['And mine?', 'Good luck.', 'Copy that.'])]]];
-      if (x.job === 'gem' || x.job === 'gas') toil.push([[x.id, 'My back…'], [mate, 'Bend your knees.']], [[x.id, 'How many trips so far?'], [mate, 'I stopped counting.']], [[x.id, 'Do we get paid, by the way?'], [mate, 'In crystals.']]);
-      if (x.job === 'gem') toil.push([[x.id, 'One more crystal for the base.'], [mate, 'Put it over there.']], [[x.id, 'So shiny.'], [mate, 'Hands off, it is the commander’s.']], ...(boss ? [[[x.id, `This crystal is for ${boss}.`], [mate, 'Express delivery.']]] : []), ...(ram != null ? [[[x.id, `${100 - ram} % of the crystals left.`], [mate, ram >= 80 ? 'Dig slower.' : 'Plenty.']]] : []));
-      if (x.job === 'gas') toil.push([[x.id, 'This gas smells of eggs.'], [mate, 'That is you.']], [[x.id, 'One more can.'], [mate, 'Do not shake it!']], [[x.id, 'Who left the valve open?'], [mate, 'Not me.']], ...(boss ? [[[x.id, `A can for ${boss}.`], [mate, 'Sign here.']]] : []), ...(cpu != null ? [[[x.id, `${100 - cpu} % of the gas left.`], [mate, cpu >= 85 ? 'Easy on the tap!' : 'We have room.']]] : []));
-      if (x.job === 'site') toil.push([[x.id, 'Pass me the big wrench.'], [mate, 'You already have mine.']], [[x.id, 'Who drew this plan?'], [mate, 'The commander.'], [x.id, 'It is beautiful.']]);
-      if (foes) toil.push([[x.id, 'They are shooting over there!'], [mate, 'Head down and keep working.']], [[x.id, 'I am no soldier.'], [g, 'Stay behind us.']]);
-      out.push(toil, toil);
-    });
-    out.push(...QUEST.talk(a, foes), ...stone.map((x) => QUEST.statue.chat(x))); // each agent in character, then the guest
-    const c = { agent: a.length ? { ...pickOne(a) } : null, best: quest().best, foes }; if (c.agent) c.agent.name = short(c.agent.name, 42);
-    for (const x of here) { const l = QUEST.guest(x.key, c); out.push(l, l, l); }
-    const made = builds().filter((b) => b.pct != null).slice(0, 3).map((b) => [[g, `How is “${short(b.title, 34)}” going?`], [a.find((y) => y.project === b.project)?.id || g2, b.pct >= 90 ? `${b.pct} %. Almost there.` : `${b.pct} %. ${b.pct < 40 ? 'Pouring the concrete.' : 'Going up.'}`]]);
-    if (made.length) out.push(made);
-    if (wait.length) out.push(wait.slice(0, 3).map((t) => [['pad:' + t.key, `My next trip: ${t.when}.`], [g, pickOne(['Engine off until then.', 'Be on time.', 'Noted.'])]]));
-    out.push([
-      [[g, 'See anything?'], [g2, 'Nothing. More nothing.']], [[g, 'What are we guarding?'], [g2, 'Code.'], [g, 'A treasure, then.']], [[g, 'All quiet.'], [g2, 'Never say that.']], [[g, 'Is the lady down there talking to us?'], [g2, 'That is the operator. Stand straight.']],
-      ...(night ? [[[g, 'Nice night.'], [g2, 'Too quiet.']], [[g, 'Is the commander asleep?'], [g2, 'The base never is.']]] : [[[g, 'It is hot in this armour.'], [g2, 'Think of snow.']]])]);
-    if (orders) out.push([[[g, `${plural(orders, 'order')} waiting for the commander.`], [g2, 'Shh. They are watching.']]]);
-    if (cpu != null) out.push([[[g, 'The power plant?'], [g2, cpu >= 90 ? `${cpu} %. I smell smoke.` : cpu >= 75 ? `${cpu} %. Getting hot.` : `${cpu} %. Easy.`]]]);
-    if (foes) { const b = alerts()[0]; out.push(...Array(3).fill([[[g, 'Contact, south!'], [g2, 'Fire at will!']], [[bug, 'Skrrr!'], [g, 'What did it say?'], [g2, 'Nothing polite.']], [['tank', 'Tank in position.'], [g, 'At last.']], ...(b ? [[[g, `It is the alert “${short(b.title, 40)}”.`], [g2, 'That one again?']]] : [])])); }
-    return out;
+    const one = (id, title, p) => ({ id, title, tag: short(title, 20), color: project(p)?.color || '#9fb0ba' });
+    return [...builds().map((b) => one(`b:${b.project}:${b.title}`, b.title, b.project)), ...agents().map((a) => one('a:' + a.id, a.name, a.project))];
   }
   function resources() {
     const cpu = data.machine.cpu, ram = data.machine.ram, one = (drawing, value, t, title) => h('span', { class: 'r t-' + t, title }, art(drawing), h('b', {}, value));
     return [ram == null ? '' : one(GEM, `${100 - ram} %`, tone(ram, 75, 89), 'Crystals: the memory still free'), cpu == null ? '' : one(GAS, `${100 - cpu} %`, tone(cpu, 75, 89), 'Gas: the computing power still free'), one(DEPOT, `${data.agents.length}/12`, 'good', 'Supply: your agents at work')];
   }
   return {
-    words: { agent: 'Agent', title: 'The base', closer: 'Closer', wider: 'Wider', follow: 'Follow the action by itself', operator: 'Operator', go: 'Next message', alt: 'The base: your agents gather, build and defend', done: 'Done!', out: 'leaving on a mission', back: 'back from a mission', calm: 'base safe', raid: 'under attack', siege: 'base overrun', fallen: 'base destroyed', rebuild: 'rebuilding', wait: 'connecting…' },
-    ready: () => !!data, quest, act, diary, statues, agents, sites, threats, parked, missions, facts, names: STORY.names, tale: STORY.tale, told: STORY.told, felt: STORY.felt, flight: STORY.flight, poke: STORY.poke, lines, chats, report, resources,
+    words: { agent: 'Agent', title: 'The base', closer: 'Closer', wider: 'Wider', follow: 'Follow the action by itself', operator: 'Operator', go: 'Open', alt: 'The base: your agents gather, build and defend', done: 'Done!', out: 'leaving on a mission', back: 'back from a mission', calm: 'base safe', raid: 'under attack', siege: 'base overrun', fallen: 'base destroyed', rebuild: 'rebuilding', wait: 'connecting…',
+      guard: 'guard', shelf: 'BROUGHT BACK', loot: 'Brought back', empty: 'Nothing finished in the last hours. The next finished task lands here.', more: (n) => `Show ${n} more`, less: 'Show less' },
+    ready: () => !!data, quest, act, diary, statues, agents, sites, threats, parked, missions, facts, names: STORY.names, poke: STORY.poke, loot, brought, line, quip, report, resources,
     idle: () => (fresh() ? !data.agents.length : null), // true: no agent at work · null: we do not know yet
   };
 })();

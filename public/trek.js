@@ -4,30 +4,27 @@
 // where they go = a video being made, or the work of an agent; the land is the one of its project, the bar on top is its true progress
 // a nest = something being computed right now: its life bar is what is left to do · a swarm = the alerts · the golden gate = the films that wait for an opinion · a camp = nobody at work
 // a worker met on the road = an agent really at work · an old statue = a film that was really seen a lot
+// They stay out there until a task is finished: then they find an object on the road, and bring it back to the base.
+// They speak little: one short sentence above a head (QUEST.step), then a long silence. A question with two buttons comes now and then.
 // The words come from QUEST, the facts from WORLD.quest(), the pictures from art3d/trek.py. This file knows nothing of the data.
-// One conversation at a time on the whole page, base and expedition together: who speaks takes the air.
-const AIR = { by: '', at: 0, busy: (me) => !!AIR.by && AIR.by !== me && Date.now() - AIR.at < 1500, take(me) { AIR.by = me; AIR.at = Date.now(); }, free(me) { if (AIR.by === me) AIR.by = ''; } };
 /** The faces of everybody who speaks: one picture, six by six (art3d/faces.sh). */
 const FACE = { all: 'op fl kim vas doc bb marshal queen hood brute gold bug mother ship robot tank m0 m1 m2 m3 m4 m5 m6 m7 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11'.split(' '), put(el, key) { const i = Math.max(0, FACE.all.indexOf(key)); el.style.backgroundPosition = `${(i % 6) * 20}% ${Math.floor(i / 6) * 20}%`; } };
-/** The radio: one panel for everybody who speaks and is not the operator, at the base or on the road: a big face, a name, the words; the last ones said stay under them. The operator keeps her own corner, always (base.js: COMMS.her). */
-const COMMS = (() => {
-  let el, by = '', last = null, past = [];
-  return {
-    her: null, busy: () => !!by,
-    say(from, { face, name, text, color }) {
-      if (last) past = [last, ...past].slice(0, 7); last = { name, text, color }; by = from; if (!el) return;
-      const [mug, who, words, before] = el.children; el.classList.add('on'); el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); el.style.setProperty('--w', color || '#6fb3dc'); FACE.put(mug, face); who.replaceChildren(h('b', {}, name), h('small', {}, QUEST.words.air[from]));
-      words.textContent = text; before.replaceChildren(...past.map((x) => h('p', { style: `--w:${x.color || '#6fb3dc'}` }, h('b', {}, x.name), ' ', x.text)));
-    },
-    end(from) { if (by !== from) return; by = ''; el?.classList.remove('on'); if (el) el.children[1].lastChild.textContent = QUEST.words.air.off; },
-    view() { if (!el) { el = h('div', { class: 'comms', 'aria-live': 'off' }, h('i', { class: 'face' }), h('div', { class: 'id' }, h('b', {}, QUEST.words.air.none), h('small', {}, QUEST.words.air.off)), h('p', { class: 'words' }), h('div', { class: 'past' })); FACE.put(el.firstChild, 'm7'); } return el; },
-  };
-})();
+/** A bubble: the name of who speaks, in their colour, then the words, and a tail that points at them. Always whole inside the picture. For the base and for the expedition.
+    x, y: the top of the head; foot: the ground under it; L, R, T: the limits of the picture; f: the size of the letters; most: the widest line. Gives its place, then draws itself. */
+function BALLOON(ctx, { x, y, foot, L, R, T, f, most, name, text, color, fade = 1 }) {
+  const font = (n) => { ctx.font = `${n} ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`; }, l = ['']; most = Math.min(most, R - L) - f * 1.6; font(700); let w = ctx.measureText(name).width; font(500);
+  for (const word of text.split(' ')) { const more = l.at(-1) ? `${l.at(-1)} ${word}` : word; if (l.at(-1) && ctx.measureText(more).width > most) l.push(word); else l[l.length - 1] = more; }
+  w = Math.max(w, ...l.map((t) => ctx.measureText(t).width)) + f * 1.6; const high = f * (1.28 * (l.length + 1) + 0.9), over = y - f * 0.8 - high > T, left = Math.min(R - w, Math.max(L, x - w / 2)), top = over ? y - f * 0.8 - high : foot + f * 1.4;
+  return { x: left + w / 2, y: top, w, h: high, draw() {
+    const tip = Math.min(left + w - f * 1.4, Math.max(left + f * 1.4, x)), edge = over ? top + high : top, to = over ? y : foot + f * 0.5; ctx.globalAlpha = Math.max(0, Math.min(1, fade)); ctx.fillStyle = '#0a1319f5'; ctx.strokeStyle = color; ctx.lineWidth = f * 0.13; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.roundRect(left, top, w, high, f * 0.5); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(tip - f * 0.55, edge); ctx.lineTo(x, to); ctx.lineTo(tip + f * 0.55, edge); ctx.fill(); ctx.stroke(); ctx.fillRect(tip - f * 0.48, edge - f * 0.14, f * 0.96, f * 0.28);
+    ctx.textAlign = 'left'; font(700); ctx.fillStyle = color; ctx.fillText(name, left + f * 0.8, top + f * 1.35); font(500); ctx.fillStyle = '#f4f8fa'; l.forEach((t, i) => ctx.fillText(t, left + f * 0.8, top + f * (1.35 + 1.28 * (i + 1)))); ctx.globalAlpha = 1;
+  } };
+}
 const TREK = (() => {
   const S = 50, SIN = Math.sin((42 * Math.PI) / 180), COS = Math.cos((42 * Math.PI) / 180), LAP = 48, DEEP = 1360, ART = '?v=13', PACE = 2.5;
   // sheets: file, columns, size on the ground, height of the middle. things: file, width, height, height of the middle (in units)
-  const SHEET = { fl: ['flame', 5, 3.3, 0.95], m: ['marines', 6, 3.3, 0.95], doc: ['medic', 5, 3.3, 0.95], bb: ['titan', 6, 8, 2], z: ['bugs', 4, 3.6, 0.7], y: ['spitters', 4, 3.6, 0.95], b: ['beast', 5, 6.4, 1.2], g: ['knight', 6, 4.4, 1.3], s: ['strider', 5, 5.2, 1.2], ship: ['ships', 2, 6.6, 0.95], w: ['workers', 14, 3.3, 0.95],
-    marshal: ['marshal', 4, 3.3, 0.95], queen: ['queen', 4, 4.2, 1.3], hood: ['hood', 4, 3.6, 1.15], brute: ['brute', 4, 4, 1.1] };
+  const SHEET = { fl: ['flame', 5, 3.3, 0.95], m: ['marines', 6, 3.3, 0.95], doc: ['medic', 5, 3.3, 0.95], bb: ['titan', 6, 8, 2], z: ['bugs', 4, 3.6, 0.7], y: ['spitters', 4, 3.6, 0.95], b: ['beast', 5, 6.4, 1.2], g: ['knight', 6, 4.4, 1.3], s: ['strider', 5, 5.2, 1.2], ship: ['ships', 2, 6.6, 0.95], w: ['workers', 14, 3.3, 0.95], marshal: ['marshal', 4, 3.3, 0.95], queen: ['queen', 4, 4.2, 1.3] };
   const THING = { spire: ['spire', 7.4, 7.4, 1.4], gate: ['gate', 4.8, 5.6, 1.6], camp: ['camp', 9.4, 7.05, 0.9], statue: ['hero-1', 5.4, 6.75, 1.82] };
   const FIRST = ['fl', 'm', 'doc', 'bb', 'z', 'y'], SHADOW = { fl: 36, m: 36, doc: 36, bb: 84, z: 40, y: 40, b: 88, g: 40, s: 62 };
   const near = (n) => (Math.random() - 0.5) * 2 * n, pick = (l) => l[Math.floor(Math.random() * l.length)], far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -58,12 +55,12 @@ const TREK = (() => {
   /** The next clearing, at least that far. */
   function clearing(least = 7) { const { spots, long } = map(land); for (let lap = Math.floor(X / long); ; lap++) for (const c of spots) if (c.s + lap * long >= X + least) return { s: c.s + lap * long, x: c.x + lap * LAP, y: c.y }; }
 
-  let el, canvas, ctx, head, asked, spoke = null, on = false, visible = false, last = 0, drawn = 0, clock = 0, saved = 0;
-  let land = 0, X = 4, cx = -20, cy = 0, slow = 1, march = false, halt = Infinity, crew = [], people = [], foes = [], things = [], bits = [], shots = [], ship = null, target = null, said = null, shown = '', veil = 0, goal = null, since = 0, plot = null, turn = 0, k = 0.5, vw = 800, vh = 700, front = 0, gaze = null, choice = null, lastAsk = -60, storm = 0, sky = 0;
-  let away = false, order = null, live = false, tune = 0, chase = false; // away: from the order of the base until the ship has them back · live: this screen follows them · tune: the picture comes in
+  let el, canvas, ctx, head, asked, on = false, visible = false, last = 0, drawn = 0, clock = 0, saved = 0;
+  let land = 0, X = 4, cx = -20, cy = 0, slow = 1, march = false, halt = Infinity, crew = [], people = [], foes = [], things = [], bits = [], shots = [], ship = null, target = null, said = null, shown = '', veil = 0, goal = null, since = 0, plot = null, turn = 0, k = 0.5, vw = 800, vh = 700, front = 0, gaze = null, choice = null, lastAsk = -400, lastSaid = -40, storm = 0, sky = 0;
+  let away = false, order = null, live = false, tune = 0, chase = false, found = null, back = false; // found: what was finished and waits on the road · back: they are called home · away: from the order of the base until the ship has them back · live: this screen follows them · tune: the picture comes in
 
   // ---- what this device remembers of the road
-  const memo = { km: 0, kills: 0, fell: 0, ep: 0, nests: {}, met: {}, log: [], at: 0, asked: [], shards: 0, pet: false };
+  const memo = { km: 0, kills: 0, fell: 0, ep: 0, nests: {}, log: [], at: 0, asked: [], shards: 0, pet: false };
   try { Object.assign(memo, JSON.parse(localStorage.getItem('trek') || '{}')); } catch { /* private window */ }
   const save = () => { memo.at = Date.now(); saved = clock; try { localStorage.setItem('trek', JSON.stringify(memo)); } catch { /* private window */ } };
   const log = (text) => { if (text && memo.log[0]?.[1] !== text) memo.log = [[Date.now(), text], ...memo.log].slice(0, 30); save(); };
@@ -88,24 +85,18 @@ const TREK = (() => {
   function* wait(s) { while ((s -= yield) > 0); }
   function* until(f, max = 25) { while (!f() && (max -= yield) > 0); }
   function* reach(s, max = 60) { halt = s; march = X < s; yield* until(() => X >= s, max); march = false; halt = Infinity; }
-  /** Somebody speaks. patient: how long they wait for silence in the base; without silence, they keep it for themselves. */
-  function* talk(lines, patient = 25) {
-    if (!lines?.length) return false;
-    let w = patient; while (AIR.busy('trek') && (w -= yield) > 0); if (AIR.busy('trek')) return false;
-    for (const [who, text, hold = 0] of lines) { AIR.take('trek'); if (hold) yield* wait(hold); said = { who, text }; let t = 1.9 + text.length * 0.062; while (t > 0) { AIR.take('trek'); t -= yield; } said = null; }
-    AIR.free('trek'); return true;
-  }
-  /** They ask for orders: two buttons under the question. Without an answer, they decide (null). undefined: they could not ask. Not more than once a minute. */
+  /** Somebody says one short thing, above their head. At most once a minute, except for an answer or for what they have just found (now). */
+  function say(line, now) { if (!now && clock - lastSaid < 60) return; if (typeof line === 'function') line = line(); if (!line) return; lastSaid = clock; said = { who: line[0], text: line[1], t: 3.6 + line[1].length * 0.065 }; }
+  const mayAsk = () => visible && clock - lastAsk > 480;
+  /** They ask for orders: the question and two buttons. Without an answer, they decide (null). undefined: they could not ask. Not more than once every eight minutes. */
   function* ask(o) {
-    if (!o || !visible || clock - lastAsk < 45) return;
-    let w = 8; while (AIR.busy('trek') && (w -= yield) > 0); if (AIR.busy('trek')) return;
-    lastAsk = clock; said = { who: o.ask[0], text: o.ask[1] }; choice = { list: o.list, left: 15, max: 15, got: null };
-    while (choice.got == null && choice.left > 0) { AIR.take('trek'); choice.left -= yield; } const got = choice.got; choice = said = null; AIR.free('trek');
-    yield* talk(got == null ? o.none : o[got], got == null ? 2 : 9); return got;
+    if (!o || !mayAsk()) return;
+    lastAsk = clock; said = null; choice = { who: o.ask[0], text: o.ask[1], list: o.list, left: 20, max: 20, got: null };
+    while (choice.got == null && choice.left > 0) choice.left -= yield; const { got } = choice; choice = null; const l = got && o[got]?.find((x) => x[1].length > 2); if (l) { say(l, true); yield* wait(2.6); } return got;
   }
   /** A question on the road, and what the answer brings (QUEST.dilemmas). Each one comes once before any comes back. */
   function* dilemma(f) {
-    const all = (QUEST.dilemmas || []).filter((d) => !d.if || d.if(f)); if (!all.length) return false;
+    if (!mayAsk()) return false; const all = (QUEST.dilemmas || []).filter((d) => !d.if || d.if(f)); if (!all.length) return false;
     let left = all.filter((d) => !memo.asked.includes(d.id)); if (!left.length) { memo.asked = memo.asked.slice(-1); left = all.filter((d) => !memo.asked.includes(d.id)); }
     const d = pick(left), [who, text] = d.ask, sheet = { gold: 'g', queen: 'queen', marshal: 'marshal' }[who]; let guest = null;
     if (sheet) { get(SHEET[sheet][0]); const s = X + 11, [x, y] = side(s, 0.2), p = at(s); guest = npc(who, sheet, x, y, face(-p.u, -p.v)); yield* reach(s - 4.2); gaze = guest; } else { march = false; yield* wait(0.4); }
@@ -123,63 +114,60 @@ const TREK = (() => {
   /** A piece of the lamp of the thirteenth lighthouse. Twelve make it whole, then they start again. */
   function* shard() {
     const c = at(X + 1.2); memo.shards = (memo.shards % 12) + 1; const n = memo.shards; burst(c.x, c.y, '#ffe9a8', 30, 3, 1); bits.push({ x: c.x, y: c.y, z: 1.2, vx: 0, vy: 0, vz: 0.5, t: 1.6, max: 1.6, c: '#ffd27a', r: 80, flash: true }); log(QUEST.words.log.shard(n));
-    if (n >= 12) for (let i = 0; i < 12; i++) { rocket(c.x + near(7), c.y + near(4)); yield* wait(0.35); } yield* talk(QUEST.shard(n), 9);
+    if (n >= 12) for (let i = 0; i < 12; i++) { rocket(c.x + near(7), c.y + near(4)); yield* wait(0.35); } say(QUEST.shard(n)[0], true);
   }
   function* fight(max = 30) { let quietFor = 0; while (max > 0 && quietFor < 0.8) { const dt = yield; max -= dt; quietFor = foes.length || target?.hot ? 0 : quietFor + dt; } for (const f of foes) f.hp = 0; }
-  function* swarm(f, story) {
+  function* swarm(f) {
     for (const s of ['y', 'b']) get(SHEET[s][0]);
     const more = Math.min(4, f.alerts), c = at(X + 3), way = Math.atan2(c.v, c.u), from = pick([[null], [way + 1.2, way - 1.2], [way, way + Math.PI], [0, 1.57, 3.14, 4.71]]), rush = (n, spit) => { for (let i = 0; i < n; i++) foe(i % spit === spit - 1 ? 'y' : 'z', from[0] == null ? undefined : from[i % from.length] + near(0.35), Math.floor(i / from.length) * 0.8); }; // ahead, from both sides, before and behind, or from everywhere
     march = true; rush(6 + more, 4); const near0 = () => foes.some((x) => far(x, at(X)) < 7); yield* until(near0, 9); march = false;
-    yield* talk(story ? null : QUEST.wave.swarm(f), 0.5); rush(5 + more, 5); if (more > 1 || story) foe('b', from[0] ?? undefined, 3);
-    yield* fight(); yield* wait(0.6); if (story) yield* talk(story);
+    yield* wait(0.8); rush(5 + more, 5); if (more > 1) foe('b', from[0] ?? undefined, 3);
+    yield* fight(); yield* wait(0.6);
   }
   function* nest(f, t) {
     const was = memo.nests[t.id], c = clearing(9), n = thing('spire', c.x, c.y, { name: t.name, life: 100 - (was ?? t.pct ?? 0), left: 100 - (t.pct ?? 0), bar: t.pct != null });
-    march = true; halt = c.s - 6; yield* until(() => X >= c.s - 7, 40); yield* reach(c.s - 6.2); const got = yield* ask(QUEST.orders.nest(t)); if (got === undefined) yield* talk(QUEST.nest.see(t), 1);
-    if (got === 'b') { slow = 0.42; yield* reach(c.s + 1.5); if (Math.random() < 0.55) { yield* talk(QUEST.orders.caught(), 5); slow = 1; } else { yield* reach(c.s + 8); slow = 1; return yield* talk(QUEST.orders.unseen(), 12); } }
-    slow = 1; gaze = n; yield* reach(c.s - 0.4); target = n; n.hot = true;
+    march = true; yield* reach(c.s - 6.2); yield* wait(0.8);
+    gaze = n; yield* reach(c.s - 0.4); target = n; n.hot = true;
     for (let i = 0; i < 5; i++) nestling('z', n); yield* wait(4); for (let i = 0; i < 3; i++) nestling(i ? 'z' : 'y', n); if (Math.random() < 0.5) { yield* wait(1.5); foe('z', 3.5); foe('z', 5.9); foe('z', 4.7); } yield* wait(3); n.hot = false; n.life = n.left; yield* fight(12); target = null;
-    if (t.pct >= 100) { boom(n.x, n.y, 3.4); things = things.filter((x) => x !== n); memo.fell++; log(QUEST.words.log.fell(t)); yield* talk(QUEST.nest.done(t)); } else { log(QUEST.words.log.nest(t)); yield* talk(QUEST.nest.stay(t, was)); }
+    if (t.pct >= 100) { boom(n.x, n.y, 3.4); things = things.filter((x) => x !== n); memo.fell++; log(QUEST.words.log.fell(t)); } else log(QUEST.words.log.nest(t)); yield* wait(1);
     gaze = null; memo.nests = Object.fromEntries([...Object.entries(memo.nests).filter(([id]) => id !== t.id), [t.id, t.pct ?? 0]].slice(-24)); save();
   }
   const golden = (n, s) => [...Array(n)].map((_, i) => { const [x, y] = side(s + (i % 2) * 1.5, [0.2, -1.9, 1.9][i]), p = at(s); return npc(i ? 'gold' + i : 'gold', i === 2 ? 's' : 'g', x, y, face(-p.u, -p.v)); }), vanish = (l) => { for (const p of l) { burst(p.x, p.y, '#8fe6ff', 18, 3, 1); bits.push({ x: p.x, y: p.y, z: 1.2, vx: 0, vy: 0, vz: 0, t: 0.5, max: 0.5, c: '#8fe6ff', r: 60, flash: true }); } people = people.filter((p) => !l.includes(p)); };
-  function* gold(f, story) {
-    get('knight'); get('strider'); const s = X + 12, l = golden(3, s); yield* reach(s - 6.6); yield* talk(story || QUEST.wave.gold());
+  function* gold() {
+    get('knight'); get('strider'); const s = X + 12, l = golden(3, s); yield* reach(s - 6.6); yield* wait(0.8);
     for (const p of l) p.duel = true; for (const m of crew) if (m.who !== 'doc') m.duel = l[m.who === 'bb' ? 2 : m.who === 'vas' ? 1 : 0]; yield* wait(5.5); for (const m of [...crew, ...l]) m.duel = null;
-    yield* wait(0.5); if (!story) yield* talk(QUEST.wave.after()); vanish(l);
+    yield* wait(0.8); vanish(l);
   }
   function* gate(f) {
-    get('knight'); const c = clearing(8), g = thing('gate', c.x, c.y), l = golden(2, c.s + 1.6); yield* reach(c.s - 4.6); gaze = g; log(QUEST.words.log.gate(f)); const got = yield* ask(QUEST.orders.gate(f)); if (got === 'a') WORLD.act?.('review'); if (got === undefined) yield* talk(QUEST.gate(f)); yield* wait(1.5); gaze = null; vanish(l);
+    get('knight'); const c = clearing(8), g = thing('gate', c.x, c.y), l = golden(2, c.s + 1.6); yield* reach(c.s - 4.6); gaze = g; log(QUEST.words.log.gate(f)); const got = yield* ask(QUEST.orders.gate(f)); if (got === 'a') WORLD.act?.('review'); yield* wait(2); gaze = null; vanish(l);
   }
-  function* camp(f, story) { // around the fire: as long as nobody works, or just a moment
+  function* camp(f) { // around the fire: as long as nobody works, or just a moment
     const c = clearing(6), t = thing('camp', c.x, c.y - 0.5, { fire: true }), seat = { fl: [1.7, -1.7], kim: [-1.9, -0.9], vas: [0.3, -2.4], doc: [-1.2, -2.3], bb: [-4.6, -2.4] };
     yield* reach(c.s); gaze = t; for (const m of crew) { m.to = [t.x + seat[m.who][0], t.y + seat[m.who][1]]; m.look = m.who === 'bb' ? 0 : face(t.x - m.to[0], t.y - 0.6 - m.to[1]); }
-    yield* until(() => crew.every((m) => far(m, { x: m.to[0], y: m.to[1] }) < 0.1), 8); yield* wait(0.8); yield* talk(story || QUEST.camp(f));
-    if (f.idle) { let s = 24; while (facts()?.idle) { s -= yield; if (s < 0) { s = 40; yield* talk(QUEST.camp(facts() || f), 3); } } } else yield* wait(story ? 1.5 : 4);
+    yield* until(() => crew.every((m) => far(m, { x: m.to[0], y: m.to[1] }) < 0.1), 8); say(() => QUEST.step(f)); if (f.idle) while (facts()?.idle) { yield; say(() => QUEST.step(facts() || f)); } else yield* wait(7);
     for (const m of crew) m.to = m.look = null; gaze = null;
   }
-  function* ruin(f, story, more) { const c = clearing(6), t = thing('statue', c.x, c.y - 0.4, { old: true, ...more }); yield* reach(c.s - 1.6); gaze = t; for (const m of crew) m.look = face(t.x - m.x, t.y - m.y); yield* talk(story); yield* wait(0.6); gaze = null; for (const m of crew) m.look = null; }
+  function* ruin(more) { const c = clearing(6), t = thing('statue', c.x, c.y - 0.4, { old: true, ...more }); yield* reach(c.s - 1.6); gaze = t; for (const m of crew) m.look = face(t.x - m.x, t.y - m.y); yield* wait(3.4); gaze = null; for (const m of crew) m.look = null; }
   /** An agent who is really at work, met on the road with its load. */
   function* porter(f) {
     const w = pick(f.workers); get('workers'); const s0 = X + 13; let s = s0; const [x, y] = side(s, 1.1), p = npc('w', 'w', x, y, 4, { name: w.first, face: w.face, color: w.color }); march = true;
-    while (s - X > 4.6) { s -= 1.7 * (yield); const [a, b] = side(s, 1.1); step(p, a, b, 2.4, 0.05); } march = false; p.dir = face(at(X).x - p.x, at(X).y - p.y); yield* talk(QUEST.porter(w), 4); march = true; let t = 9; while ((t -= yield) > 0) { s -= 0.09; const [a, b] = side(s, 1.7); step(p, a, b, 2.4, 0.05); } people = people.filter((q) => q !== p);
+    while (s - X > 4.6) { s -= 1.7 * (yield); const [a, b] = side(s, 1.1); step(p, a, b, 2.4, 0.05); } march = false; p.dir = face(at(X).x - p.x, at(X).y - p.y); yield* wait(1.6); march = true; let t = 9; while ((t -= yield) > 0) { s -= 0.09; const [a, b] = side(s, 1.7); step(p, a, b, 2.4, 0.05); } people = people.filter((q) => q !== p);
   }
-  function* meet(f, story, who) {
-    get(SHEET[who][0]); get('ships'); const c = clearing(8), g = npc(who, who, c.x - 0.4, c.y - 1.6); yield* reach(c.s - 2.6); gaze = g; g.dir = face(at(X).x - g.x, at(X).y - g.y); yield* talk(story);
-    ship = { x: c.x + 12, y: c.y + 3, z: 9, dir: 4, to: [c.x + 1.2, c.y + 1, 0] }; yield* until(() => !ship.to, 9); g.to = [ship.x - 1, ship.y - 1]; yield* until(() => !g.to, 5); yield* talk(QUEST.pickup(who));
-    people = people.filter((p) => p !== g); yield* wait(0.7); ship.to = [ship.x - 22, ship.y + 4, 11]; memo.met[who] = Date.now(); log(QUEST.words.log.met(who)); BASE.welcome?.(who); gaze = null; yield* until(() => !ship.to, 9); ship = null;
+  /** What has just been finished lies on the road, a little further: they pick it up, and the ship takes them home with it. l: { short, color, part } */
+  function* treasure(l) {
+    get('cargo'); const s = X + 5, here = l.map((x, i) => { const [a, b] = side(s + (i > 1 ? 1.3 : 0), [0.9, -0.9][i % 2]); return thing('item', a, b, { part: x.part, color: x.color }); }); yield* reach(s - 1.7); march = false; const c = at(X);
+    for (let i = 0; i < 6; i++) { rocket(c.x + near(5), c.y + near(3)); if (i === 1) say(QUEST.found(l), true); yield* wait(0.4); } yield* wait(1.6); for (const x of here) burst(x.x, x.y, x.color, 18, 3, 0.8); things = things.filter((x) => !here.includes(x)); for (const x of l) log(QUEST.words.log.done(x.short));
   }
-  function* arrival(title) { march = false; const c = at(X); for (let i = 0; i < 9; i++) { rocket(c.x + near(6), c.y + near(4)); if (i === 1) log(QUEST.words.log.done(title)); yield* wait(0.45); } yield* talk(QUEST.arrived(title)); }
   const HOOK = 4.3; // the walker is too tall for the cabin: it hangs under the ship
   /** The ship comes from the base, puts the walker down, lands, and everybody gets out. */
   function* arrive() {
     const a = at(X), b = at(X + 4.6); chase = true; ship = { x: a.x - 23, y: a.y + 2, z: 8.8, dir: 0, load: true, to: [a.x - 4, a.y, 7.6] }; cx = ship.x; cy = ship.y; yield* until(() => !ship.to, 14); ship.to = [a.x, a.y, HOOK]; yield* until(() => !ship.to, 8);
     ship.load = false; man('bb', a.x, a.y); for (let i = 0; i < 8; i++) puff(a.x + near(1.4), a.y + near(0.8), 0.2, '#b98a62', 13); X += 10; ship.to = [b.x, b.y, 5]; yield* until(() => !ship.to, 6); ship.to = [b.x, b.y, 0]; yield* until(() => !ship.to, 6); chase = false;
-    for (const who of ['fl', 'kim', 'vas', 'doc']) { man(who, ship.x + 0.6, ship.y - 1.3); yield* wait(0.55); } yield* wait(0.7); ship.to = [ship.x - 24, ship.y + 5, 12]; yield* talk(QUEST.landed(goal?.title), 4); yield* until(() => !ship.to, 9); ship = null;
+    for (const who of ['fl', 'kim', 'vas', 'doc']) { man(who, ship.x + 0.6, ship.y - 1.3); yield* wait(0.55); } yield* wait(0.7); ship.to = [ship.x - 24, ship.y + 5, 12]; yield* until(() => !ship.to, 9); ship = null;
   }
   /** The way back: the ship lands ahead of them, takes everybody, and leaves towards the base. */
   function* embark() {
-    march = false; gaze = null; for (const m of crew) m.to = m.look = m.duel = null; yield* talk(QUEST.embark(goal?.title), 4); const b = at(X + 5.2), t = body('bb'); ship = { x: b.x + 23, y: b.y + 3, z: 8.8, dir: 4, to: [b.x, b.y, 0] }; yield* until(() => !ship.to, 12);
+    march = false; gaze = null; for (const m of crew) m.to = m.look = m.duel = null; const b = at(X + 5.2), t = body('bb'); ship = { x: b.x + 23, y: b.y + 3, z: 8.8, dir: 4, to: [b.x, b.y, 0] }; yield* until(() => !ship.to, 12);
     for (const m of crew) if (m !== t) m.to = [ship.x - 0.6, ship.y - 1.2]; let w = 9; while (crew.length > 1 && (w -= yield) > 0) crew = crew.filter((m) => m === t || far(m, { x: m.to[0], y: m.to[1] }) > 0.15);
     crew = [t]; ship.to = [t.x, t.y, HOOK]; yield* until(() => !ship.to, 8); crew = []; ship.load = true; ship.dir = 4; chase = true; ship.to = [t.x - 23, t.y + 3, 10]; yield* until(() => !ship.to, 9); ship = null; chase = false;
   }
@@ -191,34 +179,33 @@ const TREK = (() => {
     return { ...f, ...(goal || f.goals[0] || { title: '', pct: null }) };
   }
   const steer = (f, g) => { goal = g ? { ...g, from: Date.now() } : null; since = clock; return { ...f, ...(goal || { title: '', pct: null }) }; };
-  const PLAN = ['road', 'order', 'fight', 'tale', 'order', 'nest', 'porter', 'order', 'gate', 'swarm', 'order', 'stele', 'nest', 'order', 'tale', 'gold', 'order', 'porter', 'road', 'order', 'nest', 'camp'], LONG = 240; // seconds out there, before the ship comes back for them
+  /** Another land: the picture goes dark, then they are there. */
+  function* travel(next) { if (next === land) return; get('land-' + next); yield* until(() => ready('land-' + next), 20); if (!ready('land-' + next)) return; veil = 0.01; yield* until(() => veil >= 1, 3); land = next; X = 4 + Math.random() * map(land).long; foes = []; people = []; things = []; gaze = target = null; muster(); veil = -1; log(QUEST.words.log.land(land)); }
+  const PLAN = ['road', 'order', 'nest', 'porter', 'road', 'swarm', 'gate', 'road', 'order', 'nest', 'stele', 'road', 'porter', 'gold', 'order', 'nest', 'road', 'camp'], LONG = 300; // seconds towards the same goal, before the next one
   /** One departure after another: the base gives the order (TREK.go), and hears when they are back in the ship (TREK.out). */
   function* life() {
     for (;;) {
-      live = false; crew = []; people = []; foes = []; things = []; bits = []; shots = []; ship = gaze = target = goal = choice = said = null; march = chase = false; halt = Infinity; slow = 1; veil = 0;
+      live = false; crew = []; people = []; foes = []; things = []; bits = []; shots = []; ship = gaze = target = goal = choice = said = found = null; march = chase = back = false; halt = Infinity; slow = 1; veil = 0;
       yield* until(() => order && facts() && FIRST.every((s) => ready(SHEET[s][0])), Infinity); const { key } = order, there = key == null; order = null; let f = facts(); f = steer(f, f.goals.find((g) => g.key === key) || f.goals[0]);
       const next = goal?.land ?? 3; get('land-' + next); get('ships'); yield* until(() => ready('land-' + next) && ready('ships'), 20); land = next; X = 4 + Math.random() * map(land).long; storm = 0; live = true; tune = 0.9; log(QUEST.words.log.land(land)); // the picture comes in
-      if (there) muster(); else yield* arrive(); yield* called(journey()); foes = []; yield* embark(); away = false; tune = 0.6;
+      if (there) muster(); else yield* arrive(); yield* called(journey()); foes = []; if (found) yield* treasure(found); yield* embark(); away = false; tune = 0.6;
     }
   }
   /** Called back: they drop what they are doing, once nothing attacks them any more. */
   function* called(trip) {
-    let dt; for (;;) { if (since < 0 && !foes.length && !choice) break; if (trip.next(dt).done) return; dt = yield; }
-    said = gaze = target = null; slow = 1; people = []; for (const t of things) t.hot = false; AIR.free('trek');
+    let dt, late = 0; for (;;) { if (back && ((!foes.length && !choice) || late > 25)) break; if (trip.next(dt).done) return; dt = yield; if (back) late += dt; }
+    said = gaze = target = choice = null; slow = 1; veil = Math.min(veil, 0); people = []; for (const m of crew) m.to = m.look = m.duel = null; for (const t of things) t.hot = false;
   }
   function* journey() {
-    let n = 0; march = true; since = clock; yield* wait(1.2);
+    let n = 0; march = true; yield* wait(1.2);
     for (;;) {
       let f = facts(); if (!f) { yield; continue; }
-      if (goal && !f.goals.some((g) => g.key === goal.key)) { if (f.over(goal)) yield* arrival(goal.title); if (!f.idle) return; goal = null; } // gone from the list: finished, or stopped
-      if (f.idle) { yield* camp(f); march = true; yield* wait(2); if (goal) continue; return; }
-      if (clock - since > LONG) return; if (!goal) f = steer(f, f.goals[0]);
-      let what = PLAN[turn++ % PLAN.length]; const next = QUEST.episodes[memo.ep], story = what === 'tale' || !memo.ep ? next?.[2](f) : null;
-      if (what === 'fight') what = f.nests.length && !f.alerts ? 'nest' : 'swarm';
-      if (what === 'nest' && !f.nests.length) what = 'swarm'; if ((what === 'gate' && !f.waiting) || (what === 'porter' && !f.workers?.length) || (what === 'stele' && !f.hits?.length)) what = 'road'; march = true;
-      if (story) { const [name, kind, , who] = next, go = { road: () => talk(story, 40), camp: () => camp(f, story), swarm: () => swarm(f, story), gold: () => gold(f, story), meet: () => meet(f, story, who), ruin: () => ruin(f, story) }[kind]; yield* go(); memo.ep++; log(`« ${name} »`); }
-      else if (what === 'order') { if (!(yield* dilemma(f))) yield* talk(pick(memo.pet && QUEST.pet ? [QUEST.pet(), ...QUEST.road(f)] : QUEST.road(f)), 8); } else if (what === 'nest') yield* nest(f, f.nests[n++ % f.nests.length]); else if (what === 'swarm') yield* swarm(f); else if (what === 'gold') yield* gold(f); else if (what === 'gate') yield* gate(f); else if (what === 'camp') yield* camp(f); else if (what === 'porter') yield* porter(f);
-      else if (what === 'stele') { const t = pick(f.hits); yield* ruin(f, QUEST.stele(t), { name: t.title }); } else yield* talk(memo.pet && QUEST.pet && Math.random() < 0.3 ? QUEST.pet() : pick(QUEST.road(f)), 8);
+      if (goal && !f.goals.some((g) => g.key === goal.key)) goal = null; // gone from the list: finished (the base will say so), or stopped
+      if (f.idle) { yield* camp(f); march = true; yield* wait(2); continue; }
+      if (!goal || (clock - since > LONG && f.goals.length > 1)) { f = steer(f, f.goals[(f.goals.findIndex((g) => g.key === goal?.key) + 1) % f.goals.length]); yield* travel(goal?.land ?? 3); }
+      let what = PLAN[turn++ % PLAN.length]; if (what === 'nest' && !f.nests.length) what = 'swarm'; if ((what === 'gate' && !(f.waiting && mayAsk())) || (what === 'porter' && !f.workers?.length) || (what === 'stele' && !f.hits?.length)) what = 'road'; march = true;
+      if (what === 'order' && !(yield* dilemma(f))) what = 'road';
+      if (what === 'road') { say(() => QUEST.step(f)); yield* wait(9); } else if (what === 'nest') yield* nest(f, f.nests[n++ % f.nests.length]); else if (what === 'swarm') yield* swarm(f); else if (what === 'gold') yield* gold(); else if (what === 'gate') yield* gate(f); else if (what === 'camp') yield* camp(f); else if (what === 'porter') yield* porter(f); else if (what === 'stele') yield* ruin({ name: pick(f.hits).title });
       foes = foes.filter((x) => x.hp > 0); target = null; march = true; yield* wait(3 + Math.random() * 4);
     }
   }
@@ -233,7 +220,7 @@ const TREK = (() => {
   }
   function step(m, x, y, v, dt) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), go = Math.min(d, v * dt); if (d < 0.02) return true; m.x += (dx / d) * go; m.y += (dy / d) * go; m.walk += go; if (d > 0.12) m.dir = face(dx, dy); return false; }
   function tick(dt) {
-    clock += dt; const r = plot ||= life(), end = r.started ? r.next(dt) : (r.started = true, r.next()); if (end.done) plot = null;
+    clock += dt; if (said && (said.t -= dt) <= 0) said = null; const r = plot ||= life(), end = r.started ? r.next(dt) : (r.started = true, r.next()); if (end.done) plot = null;
     if (march && X >= halt) march = false; // there, even in the middle of a sentence
     if (march) { X += PACE * slow * dt; memo.km += PACE * slow * dt * 1.1; if (clock - saved > 8) save(); }
     if (veil) { veil += dt * 0.9; if (veil > 1 && veil < 2) veil = 1; if (veil < 0 && veil > -0.05) veil = 0; }
@@ -290,6 +277,7 @@ const TREK = (() => {
       if (o.kind === 'spire') glow(o.x, o.y, 3.4, '#a8e02a', 60, 0.3 + 0.2 * Math.sin(clock * 3)); if (o.kind === 'gate') glow(o.x, o.y, 2.2, '#5fd0ff', 90, 0.45 + 0.2 * Math.sin(clock * 2)); if (o.fire) glow(o.x, o.y, 0.5, '#ff9a2c', 170 + 12 * Math.sin(clock * 11), 0.5); return;
     }
     if (o.kind === 'stain') return;
+    if (o.kind === 'item') { if (!ready('cargo')) return; const n = img.cargo.naturalWidth / 6, [x, y] = px(o.x, o.y), w = 190; shade(o.x, o.y, 40); circle(o, o.color); glow(o.x, o.y, 0.7, o.color, 110, 0.45 + 0.2 * Math.sin(clock * 5)); ctx.drawImage(img.cargo, o.part * n, 0, n, n, x - w / 2, y - w * 0.72 - 8 - 6 * Math.sin(clock * 3), w, w); return; } // what was finished
     shade(o.x, o.y, SHADOW[o.kind] || 38); if (o.color) circle(o, o.color); if (said && said.who === o.who) circle(o, `rgba(255,255,255,${0.45 + 0.35 * Math.sin(clock * 6)})`, 5); // who speaks
     const walk = Math.floor(o.walk * (o.kind === 'bb' ? 1.1 : o.kind === 'b' ? 1.6 : 2.3)) % 4, cols = SHEET[o.kind][1];
     if (o.hp) return sprite(o.kind, o.bite > 0 && cols > 4 ? 4 : o.kind === 'y' ? walk % 3 : walk, o); if (o.kind === 'w') return sprite('w', 4 + walk, o);
@@ -336,19 +324,18 @@ const TREK = (() => {
     const f = 11 / k; ctx.textAlign = 'center'; ctx.font = `700 ${f}px "Roboto Condensed","DejaVu Sans Condensed",sans-serif`;
     for (const t of things) if (t.name && Math.abs(t.x - cx) < vw / S / 2 + 1) { let name = t.name; while (ctx.measureText(name).width > 170 / k && name.length > 8) name = name.slice(0, -2).trimEnd() + '…'; const n = Math.max(70 / k, ctx.measureText(name).width + f), x = clamp(px(t.x, 0)[0], n / 2 + 4, vw - n / 2 - 4), y = Math.max(32 / k, px(t.x, t.y, t.kind === 'spire' ? 5.1 : 5.6)[1] - f * 1.6); ctx.fillStyle = '#070b0ed9'; ctx.fillRect(x - n / 2, y, n, f * (t.bar ? 2.1 : 1.5)); ctx.fillStyle = t.kind === 'spire' ? '#dff3a8' : '#ffe2b0'; ctx.fillText(name, x, y + f * 1.08); if (t.bar) { ctx.fillStyle = '#2b3416'; ctx.fillRect(x - n / 2 + f * 0.4, y + f * 1.45, n - f * 0.8, f * 0.32); ctx.fillStyle = '#a8e02a'; ctx.fillRect(x - n / 2 + f * 0.4, y + f * 1.45, ((n - f * 0.8) * Math.max(0, t.life)) / 100, f * 0.32); } }
     if (high > 290) chart(w);
+    const o = said && live && body(said.who); if (o) { const [x, y] = px(o.x, o.y, o.kind === 'bb' ? 4.8 : 2.5); BALLOON(ctx, { x, y, foot: px(o.x, o.y)[1], L: 8 / k, R: vw - 8 / k, T: 30 / k, f: 13 / k, most: 230 / k, name: QUEST.names[said.who] || '', text: said.text, color: said.who === 'fl' ? '#ffb35c' : '#7fd4ff', fade: said.t * 3 }).draw(); }
     if (!live) { ctx.fillStyle = 'rgba(5,12,18,.66)'; ctx.fillRect(0, 0, vw, vh); ctx.fillStyle = 'rgba(95,208,255,.07)'; ctx.fillRect(0, ((clock * 90) % (vh + 160)) - 160, vw, 160); }
     if (tune > 0) { ctx.fillStyle = `rgba(9,16,21,${Math.min(1, tune * 1.3)})`; ctx.fillRect(0, 0, vw, vh); for (let i = 0; i < 46; i++) { ctx.fillStyle = `rgba(${pick(['190,220,235', '95,208,255', '255,255,255'])},${Math.random() * 0.4 * Math.min(1, tune * 2)})`; ctx.fillRect(Math.random() * vw - 60, Math.random() * vh, 40 + Math.random() * vw * 0.6, 2 + Math.random() * 7); } } // the signal comes in
     if (veil) { ctx.globalAlpha = Math.min(1, Math.abs(veil)); ctx.fillStyle = DUST[land]; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
     write();
   }
-  /** The words around the picture: where they go, who speaks (with the face), and the orders they wait for. Touched only when they change. */
+  /** The words around the picture: where they go, and the question they ask, with its two buttons. Touched only when they change. */
   function write() {
     if (choice) asked.style.setProperty('--left', `${(100 * Math.max(0, choice.left)) / choice.max}%`);
-    const f = goal || {}, idle = facts()?.idle, now = JSON.stringify([f.title, f.pct, said, idle, choice?.list, live, away]); if (now === shown) return; shown = now;
+    const f = goal || {}, idle = facts()?.idle, now = JSON.stringify([f.title, f.pct, idle, choice?.text, live, away]); if (now === shown) return; shown = now;
     el.classList.toggle('home', !live); head.children[1].textContent = !live ? QUEST.words[away ? 'signal' : 'home'] : QUEST.words.to({ ...f, idle: idle || !f.title }) + (f.pct == null || idle ? '' : `, ${f.pct} %`); head.children[2].style.setProperty('--pct', `${idle ? 0 : f.pct ?? 0}%`); head.children[2].hidden = f.pct == null || !!idle; el.style.setProperty('--c', f.color || '#ff9a2c');
-    if (said !== spoke) { spoke = said; const o = said && body(said.who), who = said?.who.replace(/^gold\d$/, 'gold'); // the operator answers from her corner, the others are on the radio
-      COMMS.her?.(who === 'radio' ? said.text : ''); if (!said || who === 'radio') COMMS.end('trek'); else COMMS.say('trek', { face: o?.face || who, name: o?.name || QUEST.names[who] || '', text: said.text, color: who === 'fl' ? '#ff9a2c' : o?.npc ? '#ffd24a' : '#5fd0ff' }); }
-    asked.replaceChildren(...(choice?.list || []).map(([key, text]) => h('button', { onclick: () => { if (choice) choice.got = key; } }, text))); asked.classList.toggle('on', !!choice);
+    asked.replaceChildren(...(choice ? [h('p', {}, h('b', {}, QUEST.names[choice.who] || ''), ' ', choice.text), ...choice.list.map(([key, text]) => h('button', { onclick: () => { if (choice) choice.got = key; } }, text))] : [])); asked.classList.toggle('on', !!choice);
   }
   function loop(now) {
     if (!canvas.isConnected || quiet()) { on = false; last = 0; return; }
@@ -364,10 +351,12 @@ const TREK = (() => {
     el = h('div', { class: 'trek home' }, canvas, roll, head, asked); cx = near(20); for (const s of FIRST) get(SHEET[s][0]); for (const t of ['spire', 'camp']) get(t);
     new IntersectionObserver((r) => { visible = r.at(-1).isIntersecting; }).observe(canvas); return el;
   }
-  return { view, wake, memo, met: () => memo.met, again() { memo.ep = 0; memo.asked = []; turn = 0; save(); }, at(n, ep) { turn = n; if (ep != null) memo.ep = ep; plot = null; away = true; order = { key: null }; },
-    /** The base: here they come (key: where they go; null: they are there already). out: are they still away. recall: the ship goes back for them after what they are doing. */
-    go(key) { away = true; order = { key }; }, out: () => away, recall() { since = -999; },
+  /** Straight home: nobody is looking at this screen, so nothing is told here and the ship can land at the base. */
+  function home() { plot = order = found = said = choice = null; live = away = back = false; shown = ''; if (el) { el.classList.add('home'); asked.classList.remove('on'); } }
+  return { view, wake, memo, again() { memo.ep = 0; memo.asked = []; turn = 0; save(); }, at(n) { turn = n; plot = null; away = true; order = { key: null }; }, save,
+    /** The base: here they come (key: where they go; null: they are there already). out: are they still away. recall: the ship goes back for them after what they are doing. bring: these are finished, they find them and come back. */
+    go(key) { away = true; order = { key }; }, out: () => away, recall() { back = true; }, home, bring(l) { if (!on || !visible || document.hidden) return home(); found = l; back = true; },
     run(s, dt = 0.05) { for (let t = 0; t < s - 1e-6; t += dt) tick(dt); draw(); return this.now(); }, // for the tests
     order(key) { if (choice) choice.got = key; lastAsk = -999; }, weather(on) { storm = on ? 34 : 0; if (on) sky = 1; },
-    now: () => ({ x: +X.toFixed(1), land, goal: goal?.title, ep: memo.ep, foes: foes.length, people: people.map((p) => p.who), things: things.filter((t) => t.kind !== 'stain').map((t) => t.kind), said, turn, march, live, away, crew: crew.length, ship: ship && [+ship.x.toFixed(1), +ship.z.toFixed(1)], choice: choice?.list }) };
+    now: () => ({ x: +X.toFixed(1), land, goal: goal?.title, foes: foes.length, people: people.map((p) => p.who), things: things.filter((t) => t.kind !== 'stain').map((t) => t.kind), said, turn, march, live, away, crew: crew.length, ship: ship && [+ship.x.toFixed(1), +ship.z.toFixed(1)], found: found?.length, back, choice: choice?.text }) };
 })();
